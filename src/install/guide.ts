@@ -41,3 +41,12 @@ export async function checkInstalled(query: QueryLocalFonts | undefined, postScr
     return 'unavailable';
   }
 }
+
+export interface CheckView {
+  canCheck: boolean;
+  state: Exclude<InstallState, 'unavailable'> | null;
+}
+
+export const initialCheck = (query: QueryLocalFonts | undefined): CheckView => ({ canCheck: query !== undefined, state: null });
+
+export const afterCheck = (result: InstallState): CheckView => (result === 'unavailable' ? { canCheck: false, state: null } : { canCheck: true, state: result });

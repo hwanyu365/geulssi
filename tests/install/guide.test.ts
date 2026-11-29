@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUIDES, checkInstalled, detectOs } from '../../src/install/guide';
+import { GUIDES, afterCheck, checkInstalled, detectOs, initialCheck } from '../../src/install/guide';
 
 const UA = {
   windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
@@ -36,5 +36,11 @@ describe('설치 안내', () => {
       throw new DOMException('denied', 'NotAllowedError');
     };
     expect(await checkInstalled(denied, 'Geulssi-ab12-R3')).toBe('unavailable');
+
+    expect(initialCheck(undefined)).toEqual({ canCheck: false, state: null });
+    expect(initialCheck(async () => fonts)).toEqual({ canCheck: true, state: null });
+    expect(afterCheck('installed')).toEqual({ canCheck: true, state: 'installed' });
+    expect(afterCheck('missing')).toEqual({ canCheck: true, state: 'missing' });
+    expect(afterCheck('unavailable')).toEqual({ canCheck: false, state: null });
   });
 });

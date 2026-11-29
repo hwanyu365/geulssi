@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { GUIDES, OS_NAME, checkInstalled, detectOs, type InstallState, type Os, type QueryLocalFonts } from '../install/guide';
+import { GUIDES, OS_NAME, afterCheck, checkInstalled, detectOs, initialCheck, type InstallState, type Os, type QueryLocalFonts } from '../install/guide';
 
 const STATE_TEXT: Record<Exclude<InstallState, 'unavailable'>, string> = {
   installed: '설치됨',
@@ -9,27 +9,25 @@ const STATE_TEXT: Record<Exclude<InstallState, 'unavailable'>, string> = {
 export function InstallGuide(props: { postScriptName: string }) {
   const [os, setOs] = useState<Os>(() => detectOs(navigator.userAgent, navigator.maxTouchPoints));
   const query = (globalThis as { queryLocalFonts?: QueryLocalFonts }).queryLocalFonts;
-  const [canCheck, setCanCheck] = useState(query !== undefined);
-  const [state, setState] = useState<InstallState | null>(null);
+  const [view, setView] = useState(() => initialCheck(query));
   const guide = GUIDES[os];
 
   const check = async () => {
-    const result = await checkInstalled(query && (() => query.call(globalThis)), props.postScriptName);
-    if (result === 'unavailable') setCanCheck(false);
-    setState(result);
+    setView(afterCheck(await checkInstalled(query && (() => query.call(globalThis)), props.postScriptName)));
   };
 
   return (
     <div class="install">
       <h3>PC 에 설치하기</h3>
       <p>설치에는 OTF 파일을 쓰세요. WOFF2 는 웹 페이지용이에요.</p>
-      <p>
+      <fieldset>
+        <legend>운영체제</legend>
         {(Object.keys(OS_NAME) as Os[]).map((o) => (
           <label key={o}>
             <input type="radio" name="os" checked={o === os} onChange={() => setOs(o)} /> {OS_NAME[o]}
           </label>
         ))}
-      </p>
+      </fieldset>
       <h4>설치</h4>
       <ol>
         {guide.install.map((s) => (
@@ -42,12 +40,12 @@ export function InstallGuide(props: { postScriptName: string }) {
           <li key={s}>{s}</li>
         ))}
       </ol>
-      {canCheck && (
+      {view.canCheck && (
         <p>
           <button type="button" onClick={check}>
             설치 여부 확인
           </button>{' '}
-          {state && state !== 'unavailable' && <strong>{STATE_TEXT[state]}</strong>}
+          {view.state && <strong>{STATE_TEXT[view.state]}</strong>}
         </p>
       )}
     </div>
