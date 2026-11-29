@@ -18,7 +18,6 @@ export function InstallGuide(props: { postScriptName: string }) {
 
   return (
     <div class="install">
-      <h3>PC 에 설치하기</h3>
       <p>설치에는 OTF 파일을 쓰세요. WOFF2 는 웹 페이지용이에요.</p>
       <fieldset>
         <legend>운영체제</legend>
