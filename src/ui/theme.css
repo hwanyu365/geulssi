@@ -382,3 +382,26 @@ legend { padding: 0; font-weight: 700; margin-bottom: var(--space-2); }
 
 .confirm { display: flex; flex-direction: column; gap: var(--space-3); }
 .confirm .row button { flex: 1; }
+
+/* 확인하기 */
+.check { display: flex; flex-direction: column; gap: var(--space-3); }
+.check-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.check-syllable { font-size: 40px; font-weight: 800; line-height: 1; }
+.check-roles { display: flex; gap: 6px; flex-wrap: wrap; }
+.role-btn { min-height: var(--touch); padding: 0 12px; border-radius: var(--radius-sm); font-weight: 700; background: var(--surface); }
+.role-cho { color: var(--jamo-cho); border-color: var(--jamo-cho); }
+.role-jung { color: var(--jamo-jung); border-color: var(--jamo-jung); }
+.role-jong { color: var(--jamo-jong); border-color: var(--jamo-jong); }
+.role-btn[aria-pressed="true"] { color: var(--primary-contrast); }
+.role-cho[aria-pressed="true"] { background: var(--jamo-cho); }
+.role-jung[aria-pressed="true"] { background: var(--jamo-jung); }
+.role-jong[aria-pressed="true"] { background: var(--jamo-jong); }
+.check-drawing { width: min(100%, 360px); aspect-ratio: 1; border-radius: var(--radius-md); border: 1px solid var(--hairline); align-self: center; overflow: hidden; }
+.check-drawing svg, .check-drawing canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.check-status { border-radius: var(--radius-md); padding: var(--space-3); background: var(--warning-soft); color: var(--warning); font-weight: 600; font-size: var(--fs-small); }
+.check-status.ok { background: var(--primary-soft); color: var(--success); }
+.pieces > summary { min-height: var(--touch); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.piece-group { display: flex; flex-direction: column; gap: 6px; padding-top: var(--space-3); }
+.piece-name { font-weight: 700; }
+.piece { width: var(--touch); min-height: var(--touch); padding: 0; border-color: var(--hairline); background: var(--paper); }
+.piece canvas { width: 100%; height: 100%; display: block; border-radius: var(--radius-md); }
