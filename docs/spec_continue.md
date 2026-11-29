@@ -6,8 +6,8 @@
 | --- | --- |
 | 문서명 | spec_continue |
 | 작성일 / 최종 수정일 | 2026-11-29 / 2026-11-29 |
-| 버전 | 0.2 |
-| 기준 커밋 ID | c6c7afb |
+| 버전 | 0.3 |
+| 기준 커밋 ID | dddbe73 |
 
 - **기능명:** 여러 번에 나눠 이어 쓰기
 - **목적 (Why):**
@@ -27,7 +27,6 @@
 ### Out of Scope
 
 - 서버 동기화·계정 → 손글씨를 기기 밖으로 보내지 않는다
-- 보정 강도 기본값 → 보정(UC3, `spec_adjust.md`)을 만들 때 아이 모드 기본값을 함께 정한다
 
 ## 3. 요구사항
 
@@ -115,12 +114,14 @@
   "id": "uuid", "name": "지우 글씨", "mode": "kid",
   "createdAt": "2026-11-29T10:00:00.000Z", "updatedAt": "2026-11-29T10:30:00.000Z",
   "pieces": { "c0.0": { "bitmap": "base64(256x256 1비트, 8,192바이트)", "from": "가" } },
-  "rounds": [{ "n": 1, "sentences": ["…"], "chars": ["…"], "coverageBefore": 0, "coverageAfter": 30.3, "savedAt": "…" }]
+  "rounds": [{ "n": 1, "sentences": ["…"], "chars": ["…"], "coverageBefore": 0, "coverageAfter": 30.3, "savedAt": "…" }],
+  "adjust": { "strength": 40, "stroke": true }
 }
 ```
 
 - 비트맵은 256×256 픽셀을 한 비트씩 왼쪽 위부터 행 순서로 묶은 8,192바이트를 base64 로 쓴다.
 - `mode`: `normal` / `kid`
+- `adjust`: 보정 설정. 없어도 읽고 모드 기본값을 쓴다 (`spec_adjust.md` §4) → 보정 전에 내보낸 파일도 그대로 가져온다.
 - 이 밖의 필드는 저장하지 않는다 (NFR#9).
 
 ## 5. 화면 및 UI/UX
@@ -177,3 +178,4 @@
 
 - GH-3-7: 작업 저장·이어 쓰기·내보내기·아이 모드
 - GH-3-9: 아이 모드의 영문·숫자 회차는 일반과 같음
+- GH-3-25: 작업에 보정 설정(adjust) 추가

@@ -7,6 +7,9 @@ import { discard, reviewCell } from '../../src/jamo/split';
 import { KID_SENTENCES } from '../../src/data/sentences';
 import { packBitmap, unpackBitmap } from '../../src/project/bitmap';
 import {
+  DEFAULT_ADJUST,
+  adjustOf,
+  withAdjust,
   fileName,
   haveKeys,
   importAs,
@@ -151,5 +154,24 @@ describe('아이 모드', () => {
     expect(next.sentences).toHaveLength(2);
     for (const s of next.sentences) expect(KID_SENTENCES).toContain(s);
     expect(next.chars).toHaveLength(5);
+  });
+});
+
+describe('보정 설정', () => {
+  it('TC#37 기본 강도는 일반 40·아이 0 이고 설정이 없는 작업도 같다', () => {
+    expect(adjustOf(fresh())).toEqual({ strength: 40, stroke: true });
+    expect(adjustOf(fresh('kid'))).toEqual({ strength: 0, stroke: true });
+    expect(DEFAULT_ADJUST).toEqual({ normal: { strength: 40, stroke: true }, kid: { strength: 0, stroke: true } });
+  });
+
+  it('TC#65 보정 설정은 작업 파일에 저장·복원되고, 모양이 다르면 가져오지 않는다', () => {
+    const p = withAdjust(fresh(), { strength: 70, stroke: false }, NOW);
+    const back = parseProject(serialize(p));
+    expect(back.ok && adjustOf(back.project)).toEqual({ strength: 70, stroke: false });
+    expect(parseProject(serialize(fresh())).ok).toBe(true);
+    for (const adjust of [{ strength: '40', stroke: true }, { strength: 101, stroke: true }, { strength: 40 }, { strength: 2.5, stroke: true }]) {
+      const bad = JSON.stringify({ ...JSON.parse(serialize(fresh())), adjust });
+      expect(parseProject(bad)).toEqual({ ok: false, reason: 'format' });
+    }
   });
 });
