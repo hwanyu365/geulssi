@@ -40,7 +40,12 @@ export async function removeFrom(store: ProjectStore | null, projects: Project[]
   }
 }
 
-export async function openStore(factory: IDBFactory | undefined): Promise<ProjectStore | null> {
+export interface StoreEvents {
+  onBlocked?: () => void;
+  onClosed?: () => void;
+}
+
+export async function openStore(factory: IDBFactory | undefined, events: StoreEvents = {}): Promise<ProjectStore | null> {
   if (!factory) return null;
   let db: IDBDatabase;
   try {
@@ -50,21 +55,26 @@ export async function openStore(factory: IDBFactory | undefined): Promise<Projec
       if (!names.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' });
       if (!names.contains(DRAFTS)) req.result.createObjectStore(DRAFTS, { keyPath: 'projectId' });
     };
+    req.onblocked = () => events.onBlocked?.();
     db = await done(req);
   } catch {
     return null;
   }
+  db.onversionchange = () => {
+    db.close();
+    events.onClosed?.();
+  };
   const tx = (mode: IDBTransactionMode, name = STORE) => db.transaction(name, mode).objectStore(name);
   return {
-    list: () => done(tx('readonly').getAll() as IDBRequest<Project[]>),
-    get: (id) => done(tx('readonly').get(id) as IDBRequest<Project | undefined>),
+    list: async () => done(tx('readonly').getAll() as IDBRequest<Project[]>),
+    get: async (id) => done(tx('readonly').get(id) as IDBRequest<Project | undefined>),
     put: async (p) => {
       await done(tx('readwrite').put(p));
     },
     remove: async (id) => {
       await done(tx('readwrite').delete(id));
     },
-    getDraft: (projectId) => done(tx('readonly', DRAFTS).get(projectId)),
+    getDraft: async (projectId) => done(tx('readonly', DRAFTS).get(projectId)),
     putDraft: async (d) => {
       await done(tx('readwrite', DRAFTS).put(d));
     },

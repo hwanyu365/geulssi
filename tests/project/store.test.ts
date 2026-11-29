@@ -69,3 +69,49 @@ describe('쓰던 회차 저장소', () => {
     expect(await store.getDraft('a')).toBeUndefined();
   });
 });
+
+const openV1 = (factory: IDBFactory) =>
+  new Promise<IDBDatabase>((resolve) => {
+    const req = factory.open('geulssi', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('projects', { keyPath: 'id' }).put(newProject({ id: 'a', name: '하나', mode: 'normal', now: '2026-11-29T10:00:00.000Z' }));
+    req.onsuccess = () => resolve(req.result);
+  });
+
+const settle = <T>(p: Promise<T>) => Promise.race([p.then((v) => ({ v })), new Promise<'pending'>((r) => setTimeout(() => r('pending'), 50))]);
+
+describe('다른 탭이 쥔 저장소', () => {
+  it('TC#94 이전 버전 연결이 열려 있으면 막혔음을 알리고, 그 연결이 닫히면 열려 작업이 남아 있다', async () => {
+    const factory = new IDBFactory();
+    const old = await openV1(factory);
+    let blocked = 0;
+    const opening = openStore(factory, { onBlocked: () => blocked++ });
+
+    expect(await settle(opening)).toBe('pending');
+    expect(blocked).toBe(1);
+
+    old.close();
+    const store = (await opening)!;
+    expect((await store.list()).map((p) => p.id)).toEqual(['a']);
+  });
+
+  it('TC#95 다른 연결이 버전을 올리려 하면 닫히며 알리고, 그 뒤 저장·조회는 예외 대신 실패한다', async () => {
+    const factory = new IDBFactory();
+    let closed = 0;
+    const store = (await openStore(factory, { onClosed: () => closed++ }))!;
+
+    const next = factory.open('geulssi', 3);
+    const upgraded = await new Promise<IDBDatabase>((resolve, reject) => {
+      next.onsuccess = () => resolve(next.result);
+      next.onerror = () => reject(next.error);
+      next.onblocked = () => reject(new Error('blocked'));
+    });
+    upgraded.close();
+    expect(closed).toBe(1);
+
+    const p = newProject({ id: 'b', name: '둘', mode: 'normal', now: '2026-11-29T10:00:00.000Z' });
+    expect(await persist(store, p)).toBe(false);
+    await expect(store.list()).rejects.toBeTruthy();
+    await expect(store.getDraft('b')).rejects.toBeTruthy();
+    expect(await removeFrom(store, [p], p.id)).toEqual({ ok: false, projects: [p] });
+  });
+});
