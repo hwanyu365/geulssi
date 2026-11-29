@@ -35,9 +35,16 @@ export function App() {
   const [storeError, setStoreError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [quitting, setQuitting] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
-    openStore(globalThis.indexedDB)
+    openStore(globalThis.indexedDB, {
+      onBlocked: () => setBlocked(true),
+      onClosed: () => {
+        setStore(null);
+        setStoreError('새 버전이 다른 탭에서 열렸어요. 새로 고침해 주세요.');
+      },
+    })
       .then(async (s) => {
         setStore(s);
         if (s) setProjects((await s.list()).sort(byUpdated));
@@ -97,7 +104,16 @@ export function App() {
     </p>
   );
 
-  if (screen === 'loading') return <main aria-busy="true" />;
+  if (screen === 'loading')
+    return (
+      <main aria-busy="true">
+        {blocked && (
+          <p class="banner" role="status">
+            글씨가 다른 탭에서 열려 있어요. 그 탭을 닫으면 자동으로 이어서 열어요.
+          </p>
+        )}
+      </main>
+    );
 
   if (screen === 'home' || !project || !plan) {
     return (
