@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
-import { reviewCell, type Review } from './jamo/split';
+import { collectPieces, reviewCell, type Review } from './jamo/split';
 import { DEFAULT_ROUND, planRound, type RoundSize } from './plan/select';
+import { FontScreen } from './ui/FontScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { WriteScreen } from './ui/WriteScreen';
 
@@ -12,7 +13,7 @@ const SIZES: { label: string; size: RoundSize }[] = [
   { label: '한 번에 전부', size: { sentences: DEFAULT_ROUND.sentences, chars: 'all' } },
 ];
 
-type Screen = 'plan' | 'write' | 'review';
+type Screen = 'plan' | 'write' | 'review' | 'font';
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('plan');
@@ -40,9 +41,20 @@ export function App() {
   if (screen === 'review') {
     return (
       <main>
-        <ReviewScreen reviews={reviews} onChange={setReviews} />
+        <ReviewScreen reviews={reviews} onChange={setReviews} onNext={() => setScreen('font')} />
         <button type="button" onClick={() => setScreen('write')}>
           다시 쓰기
+        </button>
+      </main>
+    );
+  }
+
+  if (screen === 'font') {
+    return (
+      <main>
+        <FontScreen pieces={collectPieces(reviews)} />
+        <button type="button" onClick={() => setScreen('review')}>
+          확인하기로 돌아가기
         </button>
       </main>
     );

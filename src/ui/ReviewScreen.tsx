@@ -66,8 +66,8 @@ function StrokeEditor(props: { review: Review; onChange: (r: Review) => void }) 
   );
 }
 
-export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Review[]) => void }) {
-  const { reviews, onChange } = props;
+export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Review[]) => void; onNext: () => void }) {
+  const { reviews, onChange, onNext } = props;
   const pending = reviewOrder(reviews).filter((r) => r.needsCheck && !r.discarded);
   const pieces = [...collectPieces(reviews).values()];
   const groups = new Map<string, Piece[]>();
@@ -91,7 +91,10 @@ export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Rev
           <span>{name}</span> {list.map((p) => <BitmapView key={p.key} piece={p} />)}
         </div>
       ))}
-      <p>{canProceed(reviews) ? '확인을 마쳤어요. 폰트 만들기는 다음 단계에서 이어집니다.' : '확인 필요 칸을 고치거나 버려야 다음으로 넘어갈 수 있어요.'}</p>
+      {!canProceed(reviews) && <p>확인 필요 칸을 고치거나 버려야 폰트를 만들 수 있어요.</p>}
+      <button type="button" onClick={onNext} disabled={!canProceed(reviews) || !pieces.length}>
+        폰트 만들기
+      </button>
     </section>
   );
 }

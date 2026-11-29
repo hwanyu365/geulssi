@@ -50,7 +50,7 @@
 - Vitest + ESLint → Vite 와 같은 설정으로 테스트·lint 한다
 - opentype.js 2.0 이상 → 1.x 는 글리프 9천 자부터 브라우저가 거부하는 폰트를 만든다
 - woff2-encoder (MIT) → 브라우저 안에서 WOFF2 로 압축한다
-- imagetracerjs (Unlicense) → 손글씨 벡터화. GPL 인 potrace 계열은 쓰지 않는다
+- 손글씨 벡터화(윤곽 추적)는 직접 구현한다 → 1비트 비트맵이라 외부 라이브러리가 필요 없다 (`docs/spec_make_font.md` D#6). GPL 인 potrace 계열은 쓰지 않는다
 - 무거운 연산(사진 처리·폰트 생성·압축)은 Web Worker → 처리 중 화면이 멈추지 않는다
 - 배포: GitHub Pages, 태그 시 `release.yml` → private 무료 플랜이면 Pages 를 쓸 수 없어 첫 배포 전에 공개 전환이 필요하다
 - 위 목록 밖의 의존성 추가는 PR 본문에 이유를 적는다.

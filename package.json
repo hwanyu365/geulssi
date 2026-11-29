@@ -11,7 +11,9 @@
     "build": "vite build"
   },
   "dependencies": {
-    "preact": "^11.2.0"
+    "opentype.js": "^2.0.0",
+    "preact": "^11.2.0",
+    "woff2-encoder": "^2.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
