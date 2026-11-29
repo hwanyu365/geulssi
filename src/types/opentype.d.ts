@@ -7,6 +7,7 @@ declare module 'opentype.js' {
 
   export class Glyph {
     constructor(options: { name: string; unicode?: number; advanceWidth: number; path: Path });
+    advanceWidth: number;
   }
 
   export interface FontOptions {
@@ -28,6 +29,7 @@ declare module 'opentype.js' {
     toArrayBuffer(): ArrayBuffer;
     getEnglishName(name: string): string | undefined;
     charToGlyphIndex(ch: string): number;
+    charToGlyph(ch: string): Glyph;
   }
 
   export function parse(buffer: ArrayBuffer): Font;

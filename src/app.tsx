@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
+import { ASCII_TOTAL, asciiCount, planAscii } from './latin/ascii';
 import { planRound, type RoundSize } from './plan/select';
 import { haveKeys, importAs, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
@@ -13,13 +14,14 @@ import { WriteScreen } from './ui/WriteScreen';
 
 type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
 
-function sizesFor(mode: Mode): { label: string; size: RoundSize }[] {
+function sizesFor(mode: Mode): { label: string; size: RoundSize | 'ascii' }[] {
   const base = ROUND_SIZE[mode];
   return [
     { label: '기본', size: base },
     { label: '적게', size: { sentences: 1, chars: Math.max(5, Math.round(Number(base.chars) / 2)) } },
     { label: '많이', size: { sentences: 3, chars: Number(base.chars) + 10 } },
     { label: '한 번에 전부', size: { sentences: base.sentences, chars: 'all' } },
+    { label: '영문·숫자', size: 'ascii' },
   ];
 }
 
@@ -63,10 +65,13 @@ export function App() {
   };
 
   const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
-  const plan = useMemo(
-    () => (project ? planRound(haveKeys(project), { ...sizes[sizeIndex].size, pool: poolFor(project.mode) }) : null),
-    [project, sizes, sizeIndex],
-  );
+  const ascii = sizes[sizeIndex]?.size === 'ascii';
+  const plan = useMemo(() => {
+    if (!project) return null;
+    const size = sizes[sizeIndex].size;
+    return size === 'ascii' ? planAscii(haveKeys(project)) : planRound(haveKeys(project), { ...size, pool: poolFor(project.mode) });
+  }, [project, sizes, sizeIndex]);
+  const asciiHave = project ? asciiCount(haveKeys(project)) : 0;
 
   if (screen === 'loading') return <main>불러오는 중…</main>;
 
@@ -198,22 +203,34 @@ export function App() {
         <legend>분량</legend>
         {sizes.map((s, i) => (
           <label key={s.label}>
-            <input type="radio" name="size" checked={i === sizeIndex} onChange={() => setSizeIndex(i)} />
+            <input type="radio" name="size" checked={i === sizeIndex} disabled={s.size === 'ascii' && asciiHave === ASCII_TOTAL} onChange={() => setSizeIndex(i)} />
             {s.label}
           </label>
         ))}
       </fieldset>
-      <h2>문장</h2>
-      <ol>
-        {plan.sentences.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
-      <h2>보충 글자 {plan.chars.length}자</h2>
-      <p>{plan.chars.join(' ')}</p>
-      <p>
-        완성도 {plan.coverageBefore}% → 다 쓰면 {plan.coverageAfter}%
-      </p>
+      {ascii ? (
+        <>
+          <h2>영문·숫자 {plan.chars.length}자</h2>
+          <p>{plan.chars.join(' ')}</p>
+          <p>
+            영문·숫자 {asciiHave} / {ASCII_TOTAL} → 다 쓰면 {asciiHave + plan.chars.length} / {ASCII_TOTAL}
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>문장</h2>
+          <ol>
+            {plan.sentences.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+          <h2>보충 글자 {plan.chars.length}자</h2>
+          <p>{plan.chars.join(' ')}</p>
+          <p>
+            완성도 {plan.coverageBefore}% → 다 쓰면 {plan.coverageAfter}%
+          </p>
+        </>
+      )}
       <button
         type="button"
         onClick={() => {

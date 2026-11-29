@@ -1,4 +1,5 @@
 import { keysOf } from '../hangul/jamo';
+import { isAscii } from '../latin/ascii';
 
 export type Point = [number, number];
 export type Stroke = Point[];
@@ -9,7 +10,8 @@ export interface Cell {
 }
 
 export function cellsFromRound(round: { sentences: readonly string[]; chars: readonly string[] }): Cell[] {
-  const syllables = [...round.sentences.join(''), ...round.chars].filter((ch) => keysOf(ch).length > 0);
+  const isSyllable = (ch: string) => keysOf(ch).length > 0;
+  const syllables = [...[...round.sentences.join('')].filter(isSyllable), ...round.chars.filter((ch) => isSyllable(ch) || isAscii(ch))];
   return syllables.map((syllable) => ({ syllable, strokes: [] }));
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { reviewBitmap, type Review } from '../jamo/split';
+import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
 import { FIDUCIALS, GUIDE, HOLE, PAGE, PAGE_CODE, layoutRound, pageBits, type PaperCell } from '../paper/layout';
 import { placePhoto, type PagePhoto, type Slots } from '../paper/slots';
 import type { PhotoMessage, PhotoRequest } from '../paper/photo.worker';
@@ -21,6 +22,10 @@ const PRINT_CSS = `
 }
 `;
 
+const CROSS_GUIDE = 'linear-gradient(#e6e6e6, #e6e6e6) center / 0.15mm 100% no-repeat, linear-gradient(#e6e6e6, #e6e6e6) center / 100% 0.15mm no-repeat';
+const at = (v: number) => `${(v / 256) * 100}%`;
+const ASCII_GUIDE = `linear-gradient(#e6e6e6, #e6e6e6) 0 ${at(X_HEIGHT)} / 100% 0.15mm no-repeat, linear-gradient(#c8dcf5, #c8dcf5) 0 ${at(BASELINE)} / 100% 0.25mm no-repeat`;
+
 const mm = (x: number, y: number, w: number, h: number) => ({ position: 'absolute', left: `${x}mm`, top: `${y}mm`, width: `${w}mm`, height: `${h}mm`, boxSizing: 'border-box' }) as const;
 
 function PrintPage(props: { cells: PaperCell[]; page: number; total: number }) {
@@ -41,7 +46,7 @@ function PrintPage(props: { cells: PaperCell[]; page: number; total: number }) {
         c.syllable === ' ' ? null : (
           <div key={i}>
             <div style={{ ...mm(...c.label), font: '3mm sans-serif', color: '#888', textAlign: 'center' }}>{c.syllable}</div>
-            <div style={{ ...mm(...c.box), border: '0.25mm solid #bbb', background: 'linear-gradient(#e6e6e6, #e6e6e6) center / 0.15mm 100% no-repeat, linear-gradient(#e6e6e6, #e6e6e6) center / 100% 0.15mm no-repeat' }} />
+            <div style={{ ...mm(...c.box), border: '0.25mm solid #bbb', background: isAscii(c.syllable) ? ASCII_GUIDE : CROSS_GUIDE }} />
           </div>
         ),
       )}

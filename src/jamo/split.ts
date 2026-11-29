@@ -1,6 +1,7 @@
 import type { Cell, Stroke } from '../draw/cells';
 import { CELL_SIZE, rasterize } from '../draw/raster';
 import { keysOf } from '../hangul/jamo';
+import { asciiKey, isAscii } from '../latin/ascii';
 import { components } from '../paper/image';
 
 export type Role = 'cho' | 'jung' | 'jong';
@@ -53,6 +54,7 @@ function bounds(points: readonly [number, number][]): Box {
 }
 
 export function autoRoles(syllable: string, strokes: readonly Stroke[]): Role[] {
+  if (isAscii(syllable)) return strokes.map(() => 'cho');
   const { j, k } = parts(syllable);
   const R = regions(j, k > 0);
   const [X0, Y0, X1, Y1] = bounds(strokes.flat());
@@ -72,6 +74,7 @@ export function autoRoles(syllable: string, strokes: readonly Stroke[]): Role[] 
 }
 
 function neededRoles(syllable: string): Role[] {
+  if (isAscii(syllable)) return ['cho'];
   return parts(syllable).k ? ['cho', 'jung', 'jong'] : ['cho', 'jung'];
 }
 
@@ -95,7 +98,7 @@ export const discard = (review: Review): Review => ({ ...review, discarded: true
 
 export function piecesOf(review: Review): Piece[] {
   if (review.discarded || review.needsCheck) return [];
-  const keys = keysOf(review.syllable);
+  const keys = isAscii(review.syllable) ? [asciiKey(review.syllable)] : keysOf(review.syllable);
   return neededRoles(review.syllable).map((role, i) => ({
     key: keys[i],
     from: review.syllable,

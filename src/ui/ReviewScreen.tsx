@@ -12,6 +12,7 @@ const JAMO = {
 };
 
 function jamoOf(key: string): string {
+  if (key[0] === 'a') return '영문·숫자';
   const role = key[0] as keyof typeof JAMO;
   return JAMO[role][Number(key.slice(1).split('.')[0])];
 }

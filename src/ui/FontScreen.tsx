@@ -4,6 +4,7 @@ import { DEFAULT_NAME, fontNames, type FontMeta } from '../font/build';
 import type { BuildMessage } from '../font/font.worker';
 import { IDLE, progress } from '../font/progress';
 import type { Piece } from '../jamo/split';
+import { ASCII_TOTAL } from '../latin/ascii';
 
 const SAMPLE = '닭갈비 맛집 앞에 사람들이 줄을 섰다. 오늘은 비가 와서 우산을 썼어요.';
 
@@ -75,7 +76,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
     <section class="font">
       <h2>폰트 만들기</h2>
       <p>
-        완성도 {summary.coverage}% · 내 글씨 {summary.own.toLocaleString()}자 · 빌려 채운 글자 {summary.borrowed.toLocaleString()}자
+        완성도 {summary.coverage}% · 내 글씨 {summary.own.toLocaleString()}자 · 빌려 채운 글자 {summary.borrowed.toLocaleString()}자 · 영문·숫자 {summary.ascii} / {ASCII_TOTAL}
       </p>
       <label>
         폰트 이름 <input value={name} onInput={(e) => setName(e.currentTarget.value)} />
@@ -86,7 +87,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
       <label>
         <input type="checkbox" checked={ofl} onChange={(e) => setOfl(e.currentTarget.checked)} /> 누구나 쓰게 허락 (OFL)
       </label>
-      <button type="button" onClick={build} disabled={state.busy || summary.own + summary.borrowed === 0}>
+      <button type="button" onClick={build} disabled={state.busy || summary.own + summary.borrowed + summary.ascii === 0}>
         {state.busy ? '만드는 중…' : '폰트 만들기'}
       </button>
       {state.error && <p role="alert">폰트를 만들지 못했어요: {state.error}. 다시 눌러 주세요.</p>}
