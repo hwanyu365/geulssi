@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'preact/hooks';
 import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { canProceed, collectPieces, discard, reviewOrder, setRole, type Piece, type Review, type Role } from '../jamo/split';
 
-const ROLE_COLOR: Record<Role, string> = { cho: '#d1495b', jung: '#2e6fd8', jong: '#2f9e44' };
+// 쓰기 칸은 다크 모드에서도 흰 종이라 획 색은 라이트 토큰 값을 그대로 쓴다.
+const ROLE_COLOR: Record<Role, string> = { cho: '#C23B4E', jung: '#2E62C4', jong: '#237A34' };
+const ROLE_VAR: Record<Role, string> = { cho: 'var(--jamo-cho)', jung: 'var(--jamo-jung)', jong: 'var(--jamo-jong)' };
 const ROLE_NAME: Record<Role, string> = { cho: '초성', jung: '중성', jong: '종성' };
 const NEXT_ROLE: Record<Role, Role> = { cho: 'jung', jung: 'jong', jong: 'cho' };
 const JAMO = {
@@ -81,7 +83,7 @@ function StrokeEditor(props: { review: Review; onChange: (r: Review) => void }) 
       {review.masks ? (
         <MaskView review={review} onChange={onChange} />
       ) : (
-      <svg viewBox={`0 0 ${CELL_SIZE} ${CELL_SIZE}`} width={160} height={160} style={{ border: '1px solid #999' }}>
+      <svg class="paper-surface" viewBox={`0 0 ${CELL_SIZE} ${CELL_SIZE}`} width={160} height={160} style={{ border: '1px solid #999' }}>
         {review.strokes.map((s, i) => (
           <polyline
             key={i}
@@ -99,7 +101,7 @@ function StrokeEditor(props: { review: Review; onChange: (r: Review) => void }) 
       )}
       <p>
         {(Object.keys(ROLE_COLOR) as Role[]).map((r) => (
-          <span key={r} style={{ color: ROLE_COLOR[r], marginRight: '8px' }}>
+          <span key={r} style={{ color: ROLE_VAR[r], marginRight: '8px' }}>
             ■ {ROLE_NAME[r]}
           </span>
         ))}
