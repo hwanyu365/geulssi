@@ -6,11 +6,12 @@ import { haveKeys, importAs, newProject, poolFor, projectPieces, ROUND_SIZE, sav
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
+import { PaperScreen } from './ui/PaperScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
 
-type Screen = 'loading' | 'home' | 'plan' | 'write' | 'review' | 'saved' | 'font';
+type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
 
 function sizesFor(mode: Mode): { label: string; size: RoundSize }[] {
   const base = ROUND_SIZE[mode];
@@ -32,6 +33,7 @@ export function App() {
   const [sizeIndex, setSizeIndex] = useState(0);
   const [cells, setCells] = useState<Cell[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [source, setSource] = useState<'write' | 'paper'>('write');
   const [saved, setSaved] = useState({ before: 0, after: 0 });
   const [storeError, setStoreError] = useState('');
 
@@ -113,6 +115,25 @@ export function App() {
     );
   }
 
+  if (screen === 'paper') {
+    return (
+      <main>
+        {banner}
+        <h1>종이에 쓰고 사진 올리기</h1>
+        <PaperScreen
+          round={plan}
+          onDone={(r) => {
+            setReviews(r);
+            setScreen('review');
+          }}
+        />
+        <button type="button" onClick={() => setScreen('plan')}>
+          쓸 내용으로
+        </button>
+      </main>
+    );
+  }
+
   if (screen === 'review') {
     return (
       <main>
@@ -128,8 +149,8 @@ export function App() {
             setScreen('saved');
           }}
         />
-        <button type="button" onClick={() => setScreen('write')}>
-          다시 쓰기
+        <button type="button" onClick={() => setScreen(source)}>
+          {source === 'paper' ? '사진 다시 올리기' : '다시 쓰기'}
         </button>
       </main>
     );
@@ -197,10 +218,20 @@ export function App() {
         type="button"
         onClick={() => {
           setCells(cellsFromRound(plan));
+          setSource('write');
           setScreen('write');
         }}
       >
         화면에 쓰기
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setSource('paper');
+          setScreen('paper');
+        }}
+      >
+        종이에 쓰고 사진 올리기
       </button>
       {project.rounds.length > 0 && (
         <button type="button" onClick={() => setScreen('font')}>

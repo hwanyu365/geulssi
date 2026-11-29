@@ -1,6 +1,7 @@
 import type { Cell, Stroke } from '../draw/cells';
-import { rasterize } from '../draw/raster';
+import { CELL_SIZE, rasterize } from '../draw/raster';
 import { keysOf } from '../hangul/jamo';
+import { components } from '../paper/image';
 
 export type Role = 'cho' | 'jung' | 'jong';
 type Box = [number, number, number, number];
@@ -11,6 +12,8 @@ export interface Review {
   roles: Role[];
   needsCheck: boolean;
   discarded: boolean;
+  /** 사진 글씨: strokes[i] 는 masks[i] 덩어리의 경계 상자 두 점이다. */
+  masks?: Uint8Array[];
 }
 
 export interface Piece {
@@ -96,8 +99,30 @@ export function piecesOf(review: Review): Piece[] {
   return neededRoles(review.syllable).map((role, i) => ({
     key: keys[i],
     from: review.syllable,
-    bitmap: rasterize(review.strokes.filter((_, s) => review.roles[s] === role)),
+    bitmap: review.masks ? mergeMasks(review.masks.filter((_, s) => review.roles[s] === role)) : rasterize(review.strokes.filter((_, s) => review.roles[s] === role)),
   }));
+}
+
+function mergeMasks(masks: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(CELL_SIZE * CELL_SIZE);
+  for (const m of masks) for (let i = 0; i < out.length; i++) out[i] |= m[i];
+  return out;
+}
+
+export function reviewBitmap(syllable: string, bitmap: Uint8Array): Review | null {
+  const blobs = components(bitmap, CELL_SIZE, CELL_SIZE).sort((a, b) => a.box[0] - b.box[0] || a.box[1] - b.box[1]);
+  if (!blobs.length) return null;
+  const strokes: Stroke[] = blobs.map(({ box: [x0, y0, x1, y1] }) => [
+    [x0, y0],
+    [x1, y1],
+  ]);
+  const masks = blobs.map((b) => {
+    const m = new Uint8Array(CELL_SIZE * CELL_SIZE);
+    for (const p of b.pixels) m[p] = 1;
+    return m;
+  });
+  const roles = autoRoles(syllable, strokes);
+  return { syllable, strokes, roles, needsCheck: !isValid(syllable, roles), discarded: false, masks };
 }
 
 export const reviewOrder = (reviews: readonly Review[]): Review[] =>
