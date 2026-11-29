@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
 import { planRound, type RoundSize } from './plan/select';
-import { haveKeys, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
-import { openStore, type ProjectStore } from './project/store';
+import { haveKeys, importAs, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
+import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
@@ -33,6 +33,7 @@ export function App() {
   const [cells, setCells] = useState<Cell[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [saved, setSaved] = useState({ before: 0, after: 0 });
+  const [storeError, setStoreError] = useState('');
 
   useEffect(() => {
     openStore(globalThis.indexedDB)
@@ -40,13 +41,23 @@ export function App() {
         setStore(s);
         if (s) setProjects((await s.list()).sort(byUpdated));
       })
+      .catch(() => setStoreError('저장된 작업을 불러오지 못했어요.'))
       .finally(() => setScreen('home'));
   }, []);
+
+  const banner = storeError && (
+    <p role="alert">
+      {storeError}{' '}
+      <button type="button" onClick={() => setStoreError('')}>
+        닫기
+      </button>
+    </p>
+  );
 
   const keep = async (p: Project) => {
     setProject(p);
     setProjects((list) => [p, ...list.filter((x) => x.id !== p.id)].sort(byUpdated));
-    await store?.put(p);
+    if (store && !(await persist(store, p))) setStoreError('작업을 저장하지 못했어요. 저장 공간이 부족할 수 있어요. 작업 목록에서 내보내기로 파일을 받아 두세요.');
   };
 
   const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
@@ -60,6 +71,7 @@ export function App() {
   if (screen === 'home' || !project || !plan) {
     return (
       <main>
+        {banner}
         <HomeScreen
           projects={projects}
           stored={store !== null}
@@ -73,10 +85,11 @@ export function App() {
             setSizeIndex(0);
             setScreen('plan');
           }}
-          onImport={keep}
+          onImport={(p) => keep(importAs(p, new Set(projects.map((x) => x.id)), crypto.randomUUID()))}
           onDelete={async (p) => {
-            setProjects((list) => list.filter((x) => x.id !== p.id));
-            await store?.remove(p.id);
+            const result = await removeFrom(store, projects, p.id);
+            setProjects(result.projects);
+            if (!result.ok) setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
           }}
         />
       </main>
@@ -86,6 +99,7 @@ export function App() {
   if (screen === 'write') {
     return (
       <main>
+        {banner}
         <h1>화면에 쓰기</h1>
         <WriteScreen
           cells={cells}
@@ -102,6 +116,7 @@ export function App() {
   if (screen === 'review') {
     return (
       <main>
+        {banner}
         <ReviewScreen
           reviews={reviews}
           onChange={setReviews}
@@ -123,6 +138,7 @@ export function App() {
   if (screen === 'saved') {
     return (
       <main>
+        {banner}
         <SavedScreen
           project={project}
           before={saved.before}
@@ -141,6 +157,7 @@ export function App() {
   if (screen === 'font') {
     return (
       <main>
+        {banner}
         <FontScreen pieces={projectPieces(project)} round={Math.max(1, project.rounds.length)} defaultName={project.name} />
         <button type="button" onClick={() => setScreen('home')}>
           작업 목록
@@ -151,6 +168,7 @@ export function App() {
 
   return (
     <main>
+      {banner}
       <h1>{project.name}</h1>
       <p>
         {project.rounds.length + 1}회차 쓸 내용 {project.mode === 'kid' && '(아이 모드)'}

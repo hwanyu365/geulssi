@@ -106,28 +106,59 @@ export function parseProject(text: string): ParseResult {
   } catch {
     return { ok: false, reason: 'json' };
   }
-  const o = data as Partial<Project> | null;
-  if (!o || typeof o !== 'object' || o.format !== FORMAT) return { ok: false, reason: 'format' };
+  const o = data as Record<string, unknown> | null;
+  if (!isObject(o) || o.format !== FORMAT) return { ok: false, reason: 'format' };
   if (o.version !== VERSION) return { ok: false, reason: 'version' };
-  return {
-    ok: true,
-    project: {
-      format: FORMAT,
-      version: VERSION,
-      id: String(o.id),
-      name: String(o.name),
-      mode: o.mode === 'kid' ? 'kid' : 'normal',
-      createdAt: String(o.createdAt),
-      updatedAt: String(o.updatedAt),
-      pieces: Object.fromEntries(Object.entries(o.pieces ?? {}).map(([k, v]) => [k, { bitmap: String(v.bitmap), from: String(v.from) }])),
-      rounds: (o.rounds ?? []).map((r) => ({
-        n: Number(r.n),
-        sentences: [...r.sentences].map(String),
-        chars: [...r.chars].map(String),
-        coverageBefore: Number(r.coverageBefore),
-        coverageAfter: Number(r.coverageAfter),
-        savedAt: String(r.savedAt),
-      })),
-    },
-  };
+  const project = readProject(o);
+  return project ? { ok: true, project } : { ok: false, reason: 'format' };
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
+
+function isBitmap(v: unknown): v is string {
+  if (!isString(v)) return false;
+  try {
+    return atob(v).length === BITMAP_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+const BITMAP_BYTES = 8192;
+
+function readPiece(v: unknown): StoredPiece | null {
+  return isObject(v) && isBitmap(v.bitmap) && isString(v.from) ? { bitmap: v.bitmap, from: v.from } : null;
+}
+
+function readRound(v: unknown): RoundRecord | null {
+  if (!isObject(v)) return null;
+  const { n, sentences, chars, coverageBefore, coverageAfter, savedAt } = v;
+  if (!isNumber(n) || !isStrings(sentences) || !isStrings(chars) || !isNumber(coverageBefore) || !isNumber(coverageAfter) || !isString(savedAt)) return null;
+  return { n, sentences: [...sentences], chars: [...chars], coverageBefore, coverageAfter, savedAt };
+}
+
+function readProject(o: Record<string, unknown>): Project | null {
+  const { id, name, mode, createdAt, updatedAt, pieces, rounds } = o;
+  if (!isString(id) || !isString(name) || (mode !== 'normal' && mode !== 'kid') || !isString(createdAt) || !isString(updatedAt)) return null;
+  if (!isObject(pieces) || !Array.isArray(rounds)) return null;
+  const outPieces: Record<string, StoredPiece> = {};
+  for (const [key, v] of Object.entries(pieces)) {
+    const piece = readPiece(v);
+    if (!piece) return null;
+    outPieces[key] = piece;
+  }
+  const outRounds: RoundRecord[] = [];
+  for (const r of rounds) {
+    const round = readRound(r);
+    if (!round) return null;
+    outRounds.push(round);
+  }
+  return { format: FORMAT, version: VERSION, id, name, mode, createdAt, updatedAt, pieces: outPieces, rounds: outRounds };
+}
+
+export function importAs(p: Project, existingIds: ReadonlySet<string>, newId: string): Project {
+  return existingIds.has(p.id) ? { ...p, id: newId, name: `${p.name} (사본)` } : p;
 }

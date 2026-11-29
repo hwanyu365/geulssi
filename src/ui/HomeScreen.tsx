@@ -4,7 +4,7 @@ import { fileName, haveKeys, parseProject, serialize, type Mode, type Project } 
 
 const REASON: Record<'json' | 'format' | 'version', string> = {
   json: '작업 파일이 아니에요 (JSON 형식이 아님)',
-  format: '글씨 작업 파일이 아니에요',
+  format: '글씨 작업 파일이 아니거나 내용이 깨졌어요',
   version: '이 앱보다 새 버전에서 만든 작업 파일이라 열 수 없어요',
 };
 

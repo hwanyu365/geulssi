@@ -16,6 +16,25 @@ const done = <T>(req: IDBRequest<T>) =>
     req.onerror = () => reject(req.error);
   });
 
+export async function persist(store: ProjectStore | null, p: Project): Promise<boolean> {
+  if (!store) return false;
+  try {
+    await store.put(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function removeFrom(store: ProjectStore | null, projects: Project[], id: string): Promise<{ ok: boolean; projects: Project[] }> {
+  try {
+    await store?.remove(id);
+    return { ok: true, projects: projects.filter((p) => p.id !== id) };
+  } catch {
+    return { ok: false, projects };
+  }
+}
+
 export async function openStore(factory: IDBFactory | undefined): Promise<ProjectStore | null> {
   if (!factory) return null;
   let db: IDBDatabase;

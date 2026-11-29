@@ -9,6 +9,7 @@ import { packBitmap, unpackBitmap } from '../../src/project/bitmap';
 import {
   fileName,
   haveKeys,
+  importAs,
   newProject,
   parseProject,
   planNext,
@@ -110,6 +111,28 @@ describe('내보내기·가져오기', () => {
     expect(parseProject('not json')).toEqual({ ok: false, reason: 'json' });
     expect(parseProject(JSON.stringify({ ...p, format: 'other' }))).toEqual({ ok: false, reason: 'format' });
     expect(parseProject(JSON.stringify({ ...p, version: 2 }))).toEqual({ ok: false, reason: 'version' });
+
+    const good = JSON.parse(serialize(saveRound(fresh(), roundOf(['가']), [reviewCell({ syllable: '가', strokes: GA })!], NOW).project));
+    const bad = [
+      { ...good, id: undefined },
+      { ...good, mode: 'adult' },
+      { ...good, pieces: null },
+      { ...good, pieces: { 'c0.0': null } },
+      { ...good, pieces: { 'c0.0': { bitmap: '!!!', from: '가' } } },
+      { ...good, pieces: { 'c0.0': { bitmap: btoa('short'), from: '가' } } },
+      { ...good, rounds: 'x' },
+      { ...good, rounds: [{ ...good.rounds[0], sentences: undefined }] },
+      { ...good, rounds: [{ ...good.rounds[0], n: 'one' }] },
+    ];
+    for (const b of bad) expect(parseProject(JSON.stringify(b))).toEqual({ ok: false, reason: 'format' });
+    expect(parseProject(JSON.stringify(good)).ok).toBe(true);
+  });
+
+  it('TC#59 같은 id 가 있으면 사본으로 가져오고 없으면 그대로 가져온다', () => {
+    const p = fresh();
+    expect(importAs(p, new Set(['other']), 'new-id')).toEqual(p);
+    const copy = importAs(p, new Set([p.id]), 'new-id');
+    expect(copy).toEqual({ ...p, id: 'new-id', name: '지우 글씨 (사본)' });
   });
 
   it('TC#33 작업 파일에는 정한 필드만 있고 획·사진 데이터가 없다', () => {
