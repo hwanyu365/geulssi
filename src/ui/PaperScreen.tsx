@@ -118,48 +118,103 @@ export function PaperScreen(props: { round: { sentences: readonly string[]; char
     props.onDone(reviews);
   };
 
+  const busy = Object.values(statuses).filter((s) => s.state === 'busy').length;
+  const failed = Object.entries(statuses).filter((e): e is [string, Extract<Status, { state: 'fail' }>] => e[1].state === 'fail');
+  const allDone = done === layout.pages.length;
+  const fileInput = useRef<HTMLInputElement>(null);
+
   return (
-    <div>
+    <>
       <style>{PRINT_CSS}</style>
-      <p>종이 {layout.pages.length}장을 인쇄해 네모 안에 한 글자씩 쓰고, 쪽마다 사진을 찍어 올리세요. 사진은 글씨를 읽은 뒤 버려요.</p>
-      {layout.overflow.length > 0 && <p role="alert">7쪽을 넘는 {layout.overflow.length}자는 인쇄하지 않고 다음 회차로 미뤄요.</p>}
-      <button type="button" onClick={() => window.print()}>
-        종이 인쇄
-      </button>
-      <p>
-        <label>
-          사진 고르기 <input type="file" accept="image/*" multiple onChange={(e) => upload((e.target as HTMLInputElement).files)} />
-        </label>
-      </p>
-      <ul>
-        {Object.entries(statuses).map(([id, s]) => (
-          <li key={id}>
-            {s.name}: {s.state === 'busy' ? '처리 중…' : s.state === 'done' ? `${s.page}쪽 완료` : s.message}
-          </li>
-        ))}
-      </ul>
-      {pending.length > 0 && (
-        <p role="alert">
-          {pending[0].page}쪽 사진이 이미 있어요. 새 사진으로 바꿀까요?{' '}
-          <button type="button" onClick={() => decide(true)}>
-            바꾸기
-          </button>{' '}
-          <button type="button" onClick={() => decide(false)}>
-            두기
-          </button>
+      <ol class="paper-steps card">
+        <li>
+          <span class="paper-step-no">1</span>
+          <div class="stack-sm">
+            <strong>종이 {layout.pages.length}장을 인쇄해요</strong>
+            <button type="button" onClick={() => window.print()}>
+              종이 인쇄
+            </button>
+          </div>
+        </li>
+        <li>
+          <span class="paper-step-no">2</span>
+          <strong>네모 안에 한 글자씩 써요</strong>
+        </li>
+        <li>
+          <span class="paper-step-no">3</span>
+          <div class="stack-sm">
+            <strong>밝은 곳에서 네 모서리가 다 보이게 찍어 올려요</strong>
+            <span class="caption">사진은 글씨만 읽고 바로 버려요. 어디에도 올리지 않아요.</span>
+          </div>
+        </li>
+      </ol>
+      {layout.overflow.length > 0 && (
+        <p class="banner" role="alert">
+          7쪽을 넘는 {layout.overflow.length}자는 인쇄하지 않고 다음 회차로 미뤄요.
         </p>
       )}
-      <p>
-        {layout.pages.length}쪽 중 {done}쪽 올림
-      </p>
-      <button type="button" onClick={finish} disabled={!done || pending.length > 0}>
-        확인하기
-      </button>
+
+      <section class="stack-sm" aria-label="쪽마다 사진 상태">
+        <div class="row">
+          <h2>올린 쪽</h2>
+          <span class="spacer" />
+          <span class="caption num">
+            {layout.pages.length}쪽 중 {done}쪽{busy > 0 && ` · ${busy}장 읽는 중`}
+          </span>
+        </div>
+        <div class="pages">
+          {layout.pages.map((_, i) => (
+            <div key={i} class={`page${slots[i + 1] ? ' done' : ''}`}>
+              <strong>{i + 1}쪽</strong>
+              <span>{slots[i + 1] ? '완료' : '비어 있음'}</span>
+            </div>
+          ))}
+        </div>
+        {failed.map(([id, s]) => (
+          <p key={id} class="banner" role="alert">
+            {s.name}: {s.message}
+          </p>
+        ))}
+      </section>
+
+      {pending.length > 0 && (
+        <div class="card confirm" role="alertdialog" aria-label="같은 쪽 사진">
+          <p>{pending[0].page}쪽 사진이 이미 있어요. 새 사진으로 바꿀까요?</p>
+          <div class="row">
+            <button type="button" class="btn-primary" onClick={() => decide(true)}>
+              바꾸기
+            </button>
+            <button type="button" onClick={() => decide(false)}>
+              그대로 두기
+            </button>
+          </div>
+        </div>
+      )}
+
+      <input ref={fileInput} id="paper-photos" type="file" accept="image/*" multiple hidden onChange={(e) => upload((e.target as HTMLInputElement).files)} />
+      <div class="actions">
+        {allDone ? (
+          <button type="button" class="btn-primary" onClick={finish} disabled={pending.length > 0}>
+            확인하기
+          </button>
+        ) : (
+          <>
+            <button type="button" class="btn-primary" onClick={() => fileInput.current?.click()}>
+              사진 올리기
+            </button>
+            {done > 0 && (
+              <button type="button" onClick={finish} disabled={pending.length > 0}>
+                올린 쪽만으로 확인하기
+              </button>
+            )}
+          </>
+        )}
+      </div>
       <div class="paper-print">
         {layout.pages.map((cells, i) => (
           <PrintPage key={i} cells={cells} page={i + 1} total={layout.pages.length} />
         ))}
       </div>
-    </div>
+    </>
   );
 }

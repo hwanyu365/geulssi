@@ -3,8 +3,10 @@ import { addStroke, clearCell, undoStroke, type Cell, type Point, type Stroke } 
 import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
 import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
+import { IconBack } from './parts';
+import { nextButton, writeContext } from './view';
 
-const VIEW = 320;
+const INK = '#2B2A28';
 
 function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.strokeStyle = color;
@@ -16,28 +18,34 @@ function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.setLineDash([]);
 }
 
-function drawCell(canvas: HTMLCanvasElement, strokes: readonly Stroke[], ascii: boolean) {
+function drawCell(canvas: HTMLCanvasElement, cell: Cell, extra?: Stroke) {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
-  ctx.strokeStyle = '#ddd';
+  ctx.strokeStyle = '#E4DCCB';
   ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, CELL_SIZE - 1, CELL_SIZE - 1);
-  if (ascii) {
-    guideLine(ctx, X_HEIGHT, '#ccc');
-    guideLine(ctx, BASELINE, '#6b9bd8');
+  if (isAscii(cell.syllable)) {
+    guideLine(ctx, X_HEIGHT, '#D6CEBF');
+    guideLine(ctx, BASELINE, '#8FA8E0');
   } else {
+    ctx.setLineDash([6, 4]);
     ctx.beginPath();
-    ctx.moveTo(CELL_SIZE / 2, 0);
-    ctx.lineTo(CELL_SIZE / 2, CELL_SIZE);
-    ctx.moveTo(0, CELL_SIZE / 2);
-    ctx.lineTo(CELL_SIZE, CELL_SIZE / 2);
+    ctx.moveTo(CELL_SIZE / 2, 8);
+    ctx.lineTo(CELL_SIZE / 2, CELL_SIZE - 8);
+    ctx.moveTo(8, CELL_SIZE / 2);
+    ctx.lineTo(CELL_SIZE - 8, CELL_SIZE / 2);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
-  ctx.strokeStyle = '#111';
+  if (cell.bitmap) {
+    const img = ctx.getImageData(0, 0, CELL_SIZE, CELL_SIZE);
+    cell.bitmap.forEach((v, i) => v && img.data.set([0x2b, 0x2a, 0x28, 255], i * 4));
+    ctx.putImageData(img, 0, 0);
+  }
+  ctx.strokeStyle = INK;
   ctx.lineWidth = STROKE_WIDTH;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const s of strokes) {
+  for (const s of extra ? [...cell.strokes, extra] : cell.strokes) {
     ctx.beginPath();
     s.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
@@ -45,18 +53,46 @@ function drawCell(canvas: HTMLCanvasElement, strokes: readonly Stroke[], ascii: 
   }
 }
 
-export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) => void; onDone: () => void }) {
-  const { cells, onChange, onDone } = props;
-  const [index, setIndex] = useState(0);
+function Context(props: { round: { sentences: readonly string[]; chars: readonly string[] }; index: number }) {
+  const ctx = writeContext(props.round, props.index);
+  if (ctx.kind === 'chars') return <p class="write-context muted">{ctx.label}</p>;
+  const chars = [...ctx.text];
+  return (
+    <p class="write-context muted" aria-label={`문장: ${ctx.text}`}>
+      {chars.slice(0, ctx.at).join('')}
+      <mark>{chars[ctx.at]}</mark>
+      {chars.slice(ctx.at + 1).join('')}
+    </p>
+  );
+}
+
+export function WriteScreen(props: {
+  cells: Cell[];
+  round: { sentences: readonly string[]; chars: readonly string[] };
+  index: number;
+  onIndex: (i: number) => void;
+  onChange: (cells: Cell[]) => void;
+  onDone: () => void;
+}) {
+  const { cells, onChange, onDone, index } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const tracker = useRef(new StrokeTracker());
+  const [notice, setNotice] = useState('');
   const cell = cells[index];
+  const empty = !cell.strokes.length && !cell.bitmap;
+  const next = nextButton(index, cells.length, empty);
 
-  const update = (next: Cell) => onChange(cells.map((c, i) => (i === index ? next : c)));
+  const update = (c: Cell) => onChange(cells.map((x, i) => (i === index ? c : x)));
 
   useEffect(() => {
-    if (canvas.current) drawCell(canvas.current, cell.strokes, isAscii(cell.syllable));
+    if (canvas.current) drawCell(canvas.current, cell);
   }, [cell]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const toCell = (e: PointerEvent): Point => {
     const r = canvas.current!.getBoundingClientRect();
@@ -69,50 +105,62 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
     e.preventDefault();
     if (e.button !== 0 || !tracker.current.down(e.pointerId, toCell(e))) return;
     canvas.current!.setPointerCapture(e.pointerId);
-    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!], isAscii(cell.syllable));
+    drawCell(canvas.current!, cell, tracker.current.current!);
   };
   const onMove = (e: PointerEvent) => {
     e.preventDefault();
     if (!tracker.current.move(e.pointerId, toCell(e))) return;
-    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!], isAscii(cell.syllable));
+    drawCell(canvas.current!, cell, tracker.current.current!);
   };
   const onUp = (e: PointerEvent) => {
     const stroke = tracker.current.up(e.pointerId);
     if (stroke) update(addStroke(cell, stroke));
   };
 
-  const last = index === cells.length - 1;
+  const goNext = () => {
+    if (next.skip) setNotice('이 칸은 건너뛸게요. 다음 회차에 다시 나와요.');
+    if (index === cells.length - 1) onDone();
+    else props.onIndex(index + 1);
+  };
+
   return (
-    <section class="write">
-      <p class="progress">
-        {index + 1} / {cells.length}
-      </p>
-      <p class="target">{cell.syllable}</p>
-      <canvas
-        class="paper-surface"
-        ref={canvas}
-        width={CELL_SIZE}
-        height={CELL_SIZE}
-        style={{ width: `${VIEW}px`, height: `${VIEW}px`, touchAction: 'none', border: '1px solid #999' }}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      />
+    <>
+      <section class="write">
+        <Context round={props.round} index={index} />
+        <p class="write-target" lang="ko">
+          {cell.syllable}
+        </p>
+        <canvas
+          class="write-cell paper-surface"
+          ref={canvas}
+          width={CELL_SIZE}
+          height={CELL_SIZE}
+          aria-label={`"${cell.syllable}" 쓰는 칸`}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+        />
+        <div class="write-tools">
+          <button type="button" onClick={() => update(undoStroke(cell))} disabled={!cell.strokes.length}>
+            한 획 지우기
+          </button>
+          <button type="button" onClick={() => update(clearCell(cell))} disabled={empty}>
+            다시 쓰기
+          </button>
+          <button type="button" class="btn-square" aria-label="이전 글자" onClick={() => props.onIndex(index - 1)} disabled={index === 0}>
+            <IconBack />
+          </button>
+        </div>
+        <p class="toast" role="status" aria-live="polite">
+          {notice}
+        </p>
+      </section>
       <div class="actions">
-        <button type="button" onClick={() => update(undoStroke(cell))} disabled={!cell.strokes.length}>
-          지우기
-        </button>
-        <button type="button" onClick={() => update(clearCell(cell))} disabled={!cell.strokes.length}>
-          칸 비우기
-        </button>
-        <button type="button" onClick={() => setIndex(index - 1)} disabled={index === 0}>
-          이전
-        </button>
-        <button type="button" onClick={() => (last ? onDone() : setIndex(index + 1))}>
-          {last ? '확인하기' : '다음'}
+        <button type="button" class="btn-primary" onClick={goNext}>
+          {next.label}
         </button>
       </div>
-    </section>
+    </>
   );
 }
