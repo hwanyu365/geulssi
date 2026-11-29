@@ -25,3 +25,21 @@ export function adoptFace<W extends { terminate(): void }, F>(r: Resources<W, F>
   r.face = face;
   return true;
 }
+
+/** 미리보기 폰트를 로드하고, 그 빌드가 현재 빌드일 때만 성공·실패를 알린다. */
+export async function watchPreview<W extends { terminate(): void }, F>(
+  r: Resources<W, F>,
+  worker: W,
+  face: F,
+  load: () => Promise<unknown>,
+  fonts: FontSet<F>,
+  on: { loaded(): void; failed(): void },
+): Promise<void> {
+  try {
+    await load();
+  } catch {
+    if (r.worker === worker) on.failed();
+    return;
+  }
+  if (adoptFace(r, worker, face, fonts)) on.loaded();
+}

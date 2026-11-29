@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { summarize } from '../font/compose';
 import { DEFAULT_NAME, fontNames, type FontMeta } from '../font/build';
 import type { BuildMessage } from '../font/font.worker';
-import { adoptFace, release as releasePreview, type Resources as PreviewResources } from '../font/preview';
+import { release as releasePreview, watchPreview, type Resources as PreviewResources } from '../font/preview';
 import { IDLE, progress } from '../font/progress';
 import type { Adjust } from '../adjust/stroke';
 import type { Piece } from '../jamo/split';
@@ -56,12 +56,10 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
         res.current.urls.push(url);
         dispatch({ type: 'otf', url, ms: msg.ms });
         const face = new FontFace(family, msg.otf);
-        face
-          .load()
-          .then(() => {
-            if (adoptFace(res.current, w, face, document.fonts)) setPreviewFamily(family);
-          })
-          .catch(() => dispatch({ type: 'previewError' }));
+        void watchPreview(res.current, w, face, () => face.load(), document.fonts, {
+          loaded: () => setPreviewFamily(family),
+          failed: () => dispatch({ type: 'previewError' }),
+        });
         return;
       }
       const url = URL.createObjectURL(new Blob([new Uint8Array(msg.woff2)], { type: 'font/woff2' }));
