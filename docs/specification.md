@@ -42,6 +42,9 @@
 | 다음 회차 고르기·남은 예상 회차를 고친다 | `spec_continue.md` FR#13, FR#14, §6.2 |
 | 작업 파일 형식·내보내기·가져오기를 고친다 | `spec_continue.md` FR#15, NFR#10, §4.1 |
 | 아이 모드를 고친다 | `spec_continue.md` FR#16, §6.3 |
+| 쓰기 종이 배치·인쇄를 고친다 | `spec_make_font.md` FR#2, §4.4 |
+| 사진에서 모서리·쪽·칸 글씨를 찾는 방식을 고친다 | `spec_make_font.md` FR#3~FR#5, §6.8, D#16 |
+| 사진 글씨의 자모 분리를 고친다 | `spec_make_font.md` FR#6, §6.8 |
 
 ## 공통 제약
 
