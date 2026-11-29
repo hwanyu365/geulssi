@@ -4,9 +4,8 @@ import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
 import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
 import { IconBack } from './parts';
+import { colorsOf, hexRgb } from './skin';
 import { nextButton, writeContext } from './view';
-
-const INK = '#2B2A28';
 
 function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.strokeStyle = color;
@@ -20,12 +19,13 @@ function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
 
 function drawCell(canvas: HTMLCanvasElement, cell: Cell, extra?: Stroke) {
   const ctx = canvas.getContext('2d')!;
+  const color = colorsOf(canvas);
   ctx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
-  ctx.strokeStyle = '#E4DCCB';
+  ctx.strokeStyle = color.guide;
   ctx.lineWidth = 1;
   if (isAscii(cell.syllable)) {
-    guideLine(ctx, X_HEIGHT, '#D6CEBF');
-    guideLine(ctx, BASELINE, '#8FA8E0');
+    guideLine(ctx, X_HEIGHT, color.guide);
+    guideLine(ctx, BASELINE, color.base);
   } else {
     ctx.setLineDash([6, 4]);
     ctx.beginPath();
@@ -38,10 +38,11 @@ function drawCell(canvas: HTMLCanvasElement, cell: Cell, extra?: Stroke) {
   }
   if (cell.bitmap) {
     const img = ctx.getImageData(0, 0, CELL_SIZE, CELL_SIZE);
-    cell.bitmap.forEach((v, i) => v && img.data.set([0x2b, 0x2a, 0x28, 255], i * 4));
+    const ink = [...hexRgb(color.ink), 255];
+    cell.bitmap.forEach((v, i) => v && img.data.set(ink, i * 4));
     ctx.putImageData(img, 0, 0);
   }
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = color.ink;
   ctx.lineWidth = STROKE_WIDTH;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
