@@ -54,10 +54,16 @@ type Status = { name: string; state: 'busy' } | { name: string; state: 'done'; p
 export function PaperScreen(props: { round: { sentences: readonly string[]; chars: readonly string[] }; onDone: (reviews: Review[]) => void }) {
   const layout = useMemo(() => layoutRound(props.round), [props.round]);
   const [slots, setSlots] = useState<Slots>({});
+  const slotsRef = useRef<Slots>({});
   const [statuses, setStatuses] = useState<Record<number, Status>>({});
   const [pending, setPending] = useState<PagePhoto[]>([]);
   const worker = useRef<Worker | null>(null);
   const nextId = useRef(0);
+
+  const commit = (next: Slots) => {
+    slotsRef.current = next;
+    setSlots(next);
+  };
 
   useEffect(() => {
     const w = new Worker(new URL('../paper/photo.worker.ts', import.meta.url), { type: 'module' });
@@ -74,11 +80,9 @@ export function PaperScreen(props: { round: { sentences: readonly string[]; char
         return;
       }
       setStatuses((s) => ({ ...s, [msg.id]: { name: s[msg.id].name, state: 'done', page: r.page } }));
-      setSlots((cur) => {
-        const placed = placePhoto(cur, r);
-        if (placed.duplicate) setPending((p) => [...p, r]);
-        return placed.slots;
-      });
+      const placed = placePhoto(slotsRef.current, r);
+      commit(placed.slots);
+      if (placed.duplicate) setPending((p) => [...p, r]);
     };
     return () => w.terminate();
   }, []);
@@ -93,7 +97,7 @@ export function PaperScreen(props: { round: { sentences: readonly string[]; char
 
   const decide = (replace: boolean) => {
     const [first, ...rest] = pending;
-    setSlots((cur) => placePhoto(cur, first, replace).slots);
+    commit(placePhoto(slotsRef.current, first, replace).slots);
     setPending(rest);
   };
 

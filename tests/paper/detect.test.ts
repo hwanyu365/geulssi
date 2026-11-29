@@ -32,7 +32,7 @@ describe('사진에서 종이 찾기', () => {
     }
   });
 
-  it('TC#10 모서리 표시 하나가 가려지면 모서리 오류로 처리하지 않는다', () => {
+  it('TC#10 모서리 표시 하나가 가려지면 처리하지 않고 모서리 오류로 안내한다', () => {
     const r = processPhoto(shoot(1, TILTED, 2).photo, LAYOUT.pages);
     expect(r).toEqual({ ok: false, reason: 'corners' });
   });
