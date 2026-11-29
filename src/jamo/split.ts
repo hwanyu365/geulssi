@@ -27,7 +27,7 @@ function parts(syllable: string) {
   return { j: Math.floor((i % 588) / 28), k: i % 28 };
 }
 
-function regions(j: number, hasJong: boolean): { cho: Box; jung: Box; jong?: Box; jungAlt?: Box } {
+export function regions(j: number, hasJong: boolean): { cho: Box; jung: Box; jong?: Box; jungAlt?: Box } {
   if (VERTICAL.has(j)) {
     return hasJong
       ? { cho: [0, 0, 0.58, 0.58], jung: [0.58, 0, 1, 0.62], jong: [0, 0.58, 1, 1] }
