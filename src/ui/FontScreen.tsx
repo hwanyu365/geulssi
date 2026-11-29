@@ -5,6 +5,7 @@ import type { BuildMessage } from '../font/font.worker';
 import { IDLE, progress } from '../font/progress';
 import type { Piece } from '../jamo/split';
 import { ASCII_TOTAL } from '../latin/ascii';
+import { InstallGuide } from './InstallGuide';
 
 const SAMPLE = '닭갈비 맛집 앞에 사람들이 줄을 섰다. 오늘은 비가 와서 우산을 썼어요.';
 
@@ -31,6 +32,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
   const [text, setText] = useState(SAMPLE);
   const [previewFamily, setPreviewFamily] = useState('');
   const [state, dispatch] = useReducer(progress, IDLE);
+  const [postScriptName, setPostScriptName] = useState('');
   const res = useRef<Resources>({ urls: [] });
 
   useEffect(() => () => release(res.current), []);
@@ -41,7 +43,9 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
     const family = `geulssi-preview-${Date.now()}`;
     const w = new Worker(new URL('../font/font.worker.ts', import.meta.url), { type: 'module' });
     res.current.worker = w;
-    dispatch({ type: 'start', family: fontNames(meta).familyName });
+    const names = fontNames(meta);
+    dispatch({ type: 'start', family: names.familyName });
+    setPostScriptName(names.postScriptName);
     setPreviewFamily('');
     w.onerror = (e) => dispatch({ type: 'error', message: e.message || '작업을 시작하지 못했어요' });
     w.onmessage = (e: MessageEvent<BuildMessage>) => {
@@ -126,6 +130,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
           ) : (
             <span>WOFF2 압축 중…</span>
           )}
+          <InstallGuide postScriptName={postScriptName} />
         </div>
       )}
     </section>
