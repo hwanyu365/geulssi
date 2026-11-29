@@ -4,6 +4,7 @@ import { reviewCell, type Review } from './jamo/split';
 import { cellsFromReviews, makeDraft, parseDraft, resumable, resumeState, type Draft } from './project/draft';
 import { adjustOf, haveKeys, importAs, withAdjust, newProject, projectPieces, saveRound, type Project } from './project/project';
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
+import { browserStorage, chooseTheme, readTheme, skinFor, type ThemeChoice } from './ui/skin';
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
@@ -36,6 +37,7 @@ export function App() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [quitting, setQuitting] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>(() => readTheme(browserStorage()));
 
   useEffect(() => {
     openStore(globalThis.indexedDB, {
@@ -122,6 +124,11 @@ export function App() {
         <HomeScreen
           projects={projects}
           stored={store !== null}
+          theme={theme}
+          onTheme={(t) => {
+            chooseTheme(document.documentElement, browserStorage(), t);
+            setTheme(t);
+          }}
           onCreate={async (name, mode) => {
             const p = newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() });
             await keep(p);
@@ -141,6 +148,7 @@ export function App() {
   }
 
   const active = round ?? plan;
+  const skin = skinFor(project.mode);
   const toPlan = () => {
     setQuitting(false);
     setRound(null);
@@ -174,7 +182,7 @@ export function App() {
 
   if (screen === 'write') {
     return (
-      <main>
+      <main data-skin={skin}>
         {banner}
         {quitBar(
           <span class="num">
@@ -206,7 +214,7 @@ export function App() {
 
   if (screen === 'paper') {
     return (
-      <main>
+      <main data-skin={skin}>
         {banner}
         {quitBar('종이에 쓰기')}
         <Steps now={STEP.paper} />
@@ -224,7 +232,7 @@ export function App() {
 
   if (screen === 'review') {
     return (
-      <main>
+      <main data-skin={skin}>
         {banner}
         {quitBar('확인하기')}
         <Steps now={STEP.review} />
@@ -250,7 +258,7 @@ export function App() {
 
   if (screen === 'saved') {
     return (
-      <main>
+      <main data-skin={skin}>
         {banner}
         <SavedScreen
           project={project}
@@ -266,7 +274,7 @@ export function App() {
 
   if (screen === 'font') {
     return (
-      <main>
+      <main data-skin={skin}>
         {banner}
         <TopBar title={`${project.name} ${Math.max(1, project.rounds.length)}회차`} back={{ label: '작업 목록으로', onClick: () => setScreen('home') }} />
         <FontScreen
@@ -282,7 +290,7 @@ export function App() {
 
   const written = draft ? draft.cells.filter((c) => c.bitmap).length : 0;
   return (
-    <main>
+    <main data-skin={skin}>
       {banner}
       {draft && (
         <div class="card confirm" role="status">

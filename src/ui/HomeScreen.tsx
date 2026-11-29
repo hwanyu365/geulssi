@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { fileName, parseProject, serialize, type Mode, type Project } from '../project/project';
 import { Bar, IconClock, IconLock, IconMore, IconPen, Logo } from './parts';
 import { homeView, projectCard } from './view';
+import { skinFor, THEME_CHOICES, type ThemeChoice } from './skin';
 
 const REASON: Record<'json' | 'format' | 'version', string> = {
   json: '작업 파일이 아니에요 (JSON 형식이 아님)',
@@ -70,7 +71,7 @@ function ProjectItem(props: { project: Project; onOpen: () => void; onDelete: ()
   const card = projectCard(p, new Date());
   const [confirm, setConfirm] = useState(false);
   return (
-    <article class="card stack-sm">
+    <article class="card stack-sm" data-skin={skinFor(p.mode)}>
       <div class="project">
         <div class={`project-mark${p.rounds.length ? '' : ' empty'}`}>{p.rounds.length ? p.name.slice(0, 1) : '아직'}</div>
         <div class="project-body">
@@ -118,9 +119,13 @@ function ProjectItem(props: { project: Project; onOpen: () => void; onDelete: ()
   );
 }
 
+const THEME_NAME: Record<ThemeChoice, string> = { system: '기기 설정', light: '라이트', dark: '다크' };
+
 export function HomeScreen(props: {
   projects: Project[];
   stored: boolean;
+  theme: ThemeChoice;
+  onTheme: (t: ThemeChoice) => void;
   onCreate: (name: string, mode: Mode) => void;
   onOpen: (p: Project) => void;
   onImport: (p: Project) => void;
@@ -214,6 +219,18 @@ export function HomeScreen(props: {
         )}
         {stored && <p class="caption">작업은 이 브라우저에 저장돼요. 브라우저 기록을 지우면 사라지니 가끔 파일로 내보내 두세요.</p>}
       </section>
+
+      <fieldset class="stack-sm">
+        <legend>화면</legend>
+        <div class="sizes">
+          {THEME_CHOICES.map((t) => (
+            <label key={t} class="size">
+              <input type="radio" name="theme" value={t} checked={props.theme === t} onChange={() => props.onTheme(t)} />
+              {THEME_NAME[t]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       {primary.kind === 'continue' && !creating && (
         <div class="actions">

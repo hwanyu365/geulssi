@@ -3,11 +3,10 @@ import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { canProceed, collectPieces, discard, setRole, type Piece, type Review, type Role } from '../jamo/split';
 import { isAscii } from '../latin/ascii';
 import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME, undoable } from '../review/flow';
+import { colorsOf, hexRgb } from './skin';
 
-// 쓰기 칸은 다크 모드에서도 흰 종이라 획 색은 라이트 토큰 값을 그대로 쓴다.
-const ROLE_COLOR: Record<Role, string> = { cho: '#C23B4E', jung: '#2E62C4', jong: '#237A34' };
+const ROLE_VAR: Record<Role, string> = { cho: 'var(--jamo-cho)', jung: 'var(--jamo-jung)', jong: 'var(--jamo-jong)' };
 const ROLE_SHORT: Record<Role, string> = { cho: '초', jung: '중', jong: '종' };
-const HEX = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 function groupName(key: string): string {
   if (key[0] === 'a') return '영문·숫자';
@@ -29,10 +28,12 @@ function Drawing(props: { review: Review; onPick: (i: number) => void }) {
   useEffect(() => {
     if (!masks || !ref.current) return;
     const ctx = ref.current.getContext('2d')!;
+    const color = colorsOf(ref.current);
     const img = ctx.createImageData(CELL_SIZE, CELL_SIZE);
-    img.data.fill(255);
+    const paper = [...hexRgb(color.paper), 255];
+    for (let i = 0; i < CELL_SIZE * CELL_SIZE; i++) img.data.set(paper, i * 4);
     masks.forEach((m, s) => {
-      const rgb = HEX(ROLE_COLOR[review.roles[s]]);
+      const rgb = hexRgb(color[review.roles[s]]);
       m.forEach((v, i) => v && img.data.set(rgb, i * 4));
     });
     ctx.putImageData(img, 0, 0);
@@ -76,16 +77,15 @@ function Drawing(props: { review: Review; onPick: (i: number) => void }) {
               key={i}
               points={s.map((p) => p.join(',')).join(' ')}
               fill="none"
-              stroke={ROLE_COLOR[review.roles[i]]}
               stroke-width={STROKE_WIDTH * 1.6}
               stroke-linecap="round"
               stroke-linejoin="round"
-              style={{ cursor: 'pointer' }}
+              style={{ cursor: 'pointer', stroke: ROLE_VAR[review.roles[i]] }}
               onClick={() => props.onPick(i)}
             />
           ))}
           {labels.map((l) => (
-            <text key={l.i} x={l.x} y={l.y} font-size="13" font-weight="700" fill={ROLE_COLOR[l.role]}>
+            <text key={l.i} x={l.x} y={l.y} font-size="13" font-weight="700" style={{ fill: ROLE_VAR[l.role] }}>
               {ROLE_SHORT[l.role]}
             </text>
           ))}
@@ -144,11 +144,11 @@ function PieceThumb(props: { piece: Piece; onOpen: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current!.getContext('2d')!;
+    const color = colorsOf(ref.current!);
+    const ink = [...hexRgb(color.ink), 255];
+    const paper = [...hexRgb(color.paper), 255];
     const img = ctx.createImageData(CELL_SIZE, CELL_SIZE);
-    props.piece.bitmap.forEach((v, i) => {
-      const c = v ? 0x2b : 255;
-      img.data.set([c, c, c, 255], i * 4);
-    });
+    props.piece.bitmap.forEach((v, i) => img.data.set(v ? ink : paper, i * 4));
     ctx.putImageData(img, 0, 0);
   }, [props.piece]);
   return (
