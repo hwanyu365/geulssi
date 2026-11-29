@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addStroke, clearCell, undoStroke, type Cell, type Point, type Stroke } from '../draw/cells';
 import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
+import { StrokeTracker } from '../draw/tracker';
 
 const VIEW = 320;
 
@@ -32,7 +33,7 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
   const { cells, onChange, onDone } = props;
   const [index, setIndex] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const current = useRef<Stroke | null>(null);
+  const tracker = useRef(new StrokeTracker());
   const cell = cells[index];
 
   const update = (next: Cell) => onChange(cells.map((c, i) => (i === index ? next : c)));
@@ -50,20 +51,18 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
 
   const onDown = (e: PointerEvent) => {
     e.preventDefault();
+    if (e.button !== 0 || !tracker.current.down(e.pointerId, toCell(e))) return;
     canvas.current!.setPointerCapture(e.pointerId);
-    current.current = [toCell(e)];
-    drawCell(canvas.current!, [...cell.strokes, current.current]);
+    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!]);
   };
   const onMove = (e: PointerEvent) => {
-    if (!current.current) return;
     e.preventDefault();
-    current.current.push(toCell(e));
-    drawCell(canvas.current!, [...cell.strokes, current.current]);
+    if (!tracker.current.move(e.pointerId, toCell(e))) return;
+    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!]);
   };
-  const onUp = () => {
-    if (!current.current) return;
-    update(addStroke(cell, current.current));
-    current.current = null;
+  const onUp = (e: PointerEvent) => {
+    const stroke = tracker.current.up(e.pointerId);
+    if (stroke) update(addStroke(cell, stroke));
   };
 
   const last = index === cells.length - 1;
