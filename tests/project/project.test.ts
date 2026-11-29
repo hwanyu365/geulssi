@@ -129,6 +129,11 @@ describe('내보내기·가져오기', () => {
     ];
     for (const b of bad) expect(parseProject(JSON.stringify(b))).toEqual({ ok: false, reason: 'format' });
     expect(parseProject(JSON.stringify(good)).ok).toBe(true);
+
+    const piece = JSON.stringify(good.pieces['c0.0']);
+    const withKey = (key: string) => JSON.stringify(good).replace('"pieces":{', `"pieces":{${JSON.stringify(key)}:${piece},`);
+    for (const key of ['__proto__', 'constructor', 'zz', 'c0.8', 'c19.0', 'a32', 'a127', 'a65.0']) expect(parseProject(withKey(key))).toEqual({ ok: false, reason: 'format' });
+    for (const key of ['c18.7', 'j20.3', 'k27.3', 'a33', 'a126']) expect(parseProject(withKey(key)).ok).toBe(true);
   });
 
   it('TC#59 같은 id 가 있으면 사본으로 가져오고 없으면 그대로 가져온다', () => {
