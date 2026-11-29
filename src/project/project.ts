@@ -1,7 +1,8 @@
 import type { Adjust } from '../adjust/stroke';
 import { KID_SENTENCES, SENTENCES } from '../data/sentences';
 import { coverage } from '../hangul/coverage';
-import { keysOf } from '../hangul/jamo';
+import { ALL_KEYS, keysOf } from '../hangul/jamo';
+import { ASCII_CHARS, asciiKey } from '../latin/ascii';
 import { collectPieces, type Piece, type Review } from '../jamo/split';
 import { DEFAULT_ROUND, planRound, type Round, type RoundSize } from '../plan/select';
 import { packBitmap, unpackBitmap } from './bitmap';
@@ -139,6 +140,7 @@ function isBitmap(v: unknown): v is string {
 }
 
 const BITMAP_BYTES = 8192;
+const PIECE_KEYS: ReadonlySet<string> = new Set([...ALL_KEYS, ...ASCII_CHARS.map(asciiKey)]);
 
 function readPiece(v: unknown): StoredPiece | null {
   return isObject(v) && isBitmap(v.bitmap) && isString(v.from) ? { bitmap: v.bitmap, from: v.from } : null;
@@ -164,6 +166,7 @@ function readProject(o: Record<string, unknown>): Project | null {
   if (!isObject(pieces) || !Array.isArray(rounds)) return null;
   const outPieces: Record<string, StoredPiece> = {};
   for (const [key, v] of Object.entries(pieces)) {
+    if (!PIECE_KEYS.has(key)) return null;
     const piece = readPiece(v);
     if (!piece) return null;
     outPieces[key] = piece;
