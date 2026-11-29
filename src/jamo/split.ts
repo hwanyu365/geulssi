@@ -1,6 +1,6 @@
 import type { Cell, Stroke } from '../draw/cells';
 import { CELL_SIZE, rasterize } from '../draw/raster';
-import { keysOf } from '../hangul/jamo';
+import { HORIZONTAL, keysOf, VERTICAL } from '../hangul/jamo';
 import { asciiKey, isAscii } from '../latin/ascii';
 import { components } from '../paper/image';
 
@@ -23,8 +23,6 @@ export interface Piece {
   bitmap: Uint8Array;
 }
 
-const VERTICAL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 20]);
-const HORIZONTAL = new Set([8, 12, 13, 17, 18]);
 
 function parts(syllable: string) {
   const i = syllable.charCodeAt(0) - 0xac00;
@@ -73,7 +71,7 @@ export function autoRoles(syllable: string, strokes: readonly Stroke[]): Role[] 
   });
 }
 
-function neededRoles(syllable: string): Role[] {
+export function neededRoles(syllable: string): Role[] {
   if (isAscii(syllable)) return ['cho'];
   return parts(syllable).k ? ['cho', 'jung', 'jong'] : ['cho', 'jung'];
 }

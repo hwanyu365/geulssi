@@ -1,8 +1,9 @@
 const BASE = 0xac00;
 export const SYLLABLE_COUNT = 11172;
 
-const VERTICAL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 20]);
-const HORIZONTAL = new Set([8, 12, 13, 17, 18]);
+/** 중성 번호로 본 모음 모양: 세로(ㅏ 등)·가로(ㅗ 등). 나머지는 복합 모음이다. */
+export const VERTICAL: ReadonlySet<number> = new Set([0, 1, 2, 3, 4, 5, 6, 7, 20]);
+export const HORIZONTAL: ReadonlySet<number> = new Set([8, 12, 13, 17, 18]);
 
 function choBeol(j: number, k: number): number {
   if (k) return VERTICAL.has(j) ? 5 : HORIZONTAL.has(j) ? 6 : 7;
