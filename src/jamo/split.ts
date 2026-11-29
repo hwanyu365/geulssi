@@ -71,7 +71,7 @@ export function autoRoles(syllable: string, strokes: readonly Stroke[]): Role[] 
   });
 }
 
-function neededRoles(syllable: string): Role[] {
+export function neededRoles(syllable: string): Role[] {
   if (isAscii(syllable)) return ['cho'];
   return parts(syllable).k ? ['cho', 'jung', 'jong'] : ['cho', 'jung'];
 }

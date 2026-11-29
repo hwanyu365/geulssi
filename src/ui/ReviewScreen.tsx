@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { canProceed, collectPieces, discard, setRole, type Piece, type Review, type Role } from '../jamo/split';
 import { isAscii } from '../latin/ascii';
-import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME } from '../review/flow';
+import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME, undoable } from '../review/flow';
 
 // 쓰기 칸은 다크 모드에서도 흰 종이라 획 색은 라이트 토큰 값을 그대로 쓴다.
 const ROLE_COLOR: Record<Role, string> = { cho: '#C23B4E', jung: '#2E62C4', jong: '#237A34' };
@@ -218,7 +218,7 @@ export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Rev
         <ReviewCard review={reviews[editing]} brush={brush} onBrush={setBrush} onChange={(r) => put(editing, restore(r))} onDiscard={() => throwAway(editing)} />
       )}
 
-      {undo && (
+      {undo && undoable(reviews[undo.index]) && (
         <p class="banner" role="status">
           버렸어요.
           <span class="spacer" />

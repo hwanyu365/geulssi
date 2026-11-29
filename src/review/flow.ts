@@ -1,5 +1,5 @@
 import { isAscii } from '../latin/ascii';
-import { piecesOf, type Piece, type Review, type Role } from '../jamo/split';
+import { neededRoles, piecesOf, type Piece, type Review, type Role } from '../jamo/split';
 
 export const JAMO = {
   c: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',
@@ -27,7 +27,7 @@ export type CheckStatus = { kind: 'ok' } | { kind: 'missing'; role: Role } | { k
 
 export function checkStatus(r: Review): CheckStatus {
   if (isAscii(r.syllable)) return { kind: 'ok' };
-  const needed = jamoParts(r.syllable).map((p) => p.role);
+  const needed = neededRoles(r.syllable);
   const missing = needed.find((role) => !r.roles.includes(role));
   if (missing) return { kind: 'missing', role: missing };
   if (r.roles.some((role) => !needed.includes(role))) return { kind: 'extra' };
@@ -40,6 +40,9 @@ export const buildQueue = (reviews: readonly Review[]) => reviews.flatMap((r, i)
 export const canAdvance = (r: Review) => r.discarded || !r.needsCheck;
 
 export const restore = (r: Review): Review => ({ ...r, discarded: false });
+
+/** 버린 상태 그대로일 때만 되돌린다 → 버린 뒤 다시 칠한 결과를 덮지 않는다. */
+export const undoable = (r: Review) => r.discarded;
 
 export const pieceSource = (reviews: readonly Review[], piece: Piece) =>
   reviews.findIndex((r) => r.syllable === piece.from && piecesOf(r).some((p) => p.key === piece.key));

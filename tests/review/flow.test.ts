@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rasterize } from '../../src/draw/raster';
 import { collectPieces, discard, reviewCell, setRole, type Review } from '../../src/jamo/split';
-import { buildQueue, canAdvance, checkStatus, jamoParts, pieceSource, restore } from '../../src/review/flow';
+import { buildQueue, canAdvance, checkStatus, jamoParts, pieceSource, restore, undoable } from '../../src/review/flow';
 
 const GA = [[[40, 60], [120, 60], [120, 190]], [[170, 30], [170, 226]], [[170, 128], [210, 128]]] as Review['strokes'];
 
@@ -36,6 +36,8 @@ describe('확인하기 흐름', () => {
   it('TC#88 버린 칸 되돌리기', () => {
     const r = reviewCell({ syllable: '젖', strokes: GA })!;
     expect(restore(discard(r))).toEqual(r);
+    expect(undoable(discard(r))).toBe(true);
+    expect(undoable(restore(setRole(discard(r), 0, 'jung')))).toBe(false);
   });
 
   it('TC#89 조각이 나온 칸', () => {
