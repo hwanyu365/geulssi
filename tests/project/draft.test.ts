@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Cell } from '../../src/draw/cells';
 import { rasterize } from '../../src/draw/raster';
-import { makeDraft, parseDraft, restoreCells, resumable } from '../../src/project/draft';
+import { makeDraft, parseDraft, restoreCells, resumable, resumeState } from '../../src/project/draft';
 import { newProject } from '../../src/project/project';
 
 const P = newProject({ id: 'p1', name: '지우 글씨', mode: 'kid', now: '2026-11-29T10:00:00.000Z' });
@@ -39,5 +39,26 @@ describe('쓰던 회차 보관', () => {
     const advanced = { ...P, rounds: [{ n: 1, sentences: [], chars: [], coverageBefore: 0, coverageAfter: 1, savedAt: '2026-11-29T11:00:00.000Z' }] };
     expect(resumable(d, advanced)).toBe(false);
     expect(resumable({ ...d, projectId: 'other' }, P)).toBe(false);
+  });
+});
+
+describe('이어 쓰기 상태', () => {
+  it('TC#84 쓰기·확인하기 어느 단계로 이어 써도 칸과 칸 번호가 되살아난다', () => {
+    const cells: Cell[] = [
+      { syllable: '가', strokes: STROKES },
+      { syllable: '나', strokes: [] },
+    ];
+    const base = { project: P, round: ROUND, cells, now: '2026-11-29T10:30:00.000Z' };
+    const write = resumeState(makeDraft({ ...base, source: 'write', stage: 'write', index: 5 }));
+    expect(write.screen).toBe('write');
+    expect(write.index).toBe(1);
+    expect(write.cells.map((c) => c.syllable)).toEqual(['가', '나']);
+
+    const review = resumeState(makeDraft({ ...base, source: 'write', stage: 'review', index: 1 }));
+    expect(review.screen).toBe('review');
+    expect(review.cells.map((c) => c.syllable)).toEqual(['가', '나']);
+    expect(review.cells[0].bitmap).toEqual(rasterize(STROKES));
+    expect(review.index).toBe(1);
+    expect(review.reviews.map((r) => r.syllable)).toEqual(['가']);
   });
 });

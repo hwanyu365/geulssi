@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
-import { cellsFromReviews, makeDraft, parseDraft, restoreCells, resumable, type Draft } from './project/draft';
+import { cellsFromReviews, makeDraft, parseDraft, resumable, resumeState, type Draft } from './project/draft';
 import { adjustOf, haveKeys, importAs, withAdjust, newProject, projectPieces, saveRound, type Project } from './project/project';
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
@@ -58,12 +58,8 @@ export function App() {
   };
   const dropDraft = (p: Project) => {
     setDraft(null);
-    store?.removeDraft(p.id).catch(() => {});
+    store?.removeDraft(p.id).catch(() => setStoreError('쓰던 글씨를 지우지 못했어요. 작업을 다시 열면 이어 쓰기가 다시 나올 수 있어요.'));
   };
-
-  useEffect(() => {
-    if (screen === 'write' && cells.length) stash('write', cells, index);
-  }, [screen, cells, index]);
 
   const open = async (p: Project) => {
     setProject(p);
@@ -78,18 +74,14 @@ export function App() {
   };
 
   const resume = (d: Draft) => {
-    const restored = restoreCells(d);
+    const next = resumeState(d);
     setRound(d.round);
     setSource(d.source);
     setDraft(null);
-    if (d.stage === 'write') {
-      setCells(restored);
-      setIndex(Math.min(d.index, restored.length - 1));
-      setScreen('write');
-    } else {
-      setReviews(reviewsOf(restored));
-      setScreen('review');
-    }
+    setCells(next.cells);
+    setIndex(next.index);
+    setReviews(next.reviews);
+    setScreen(next.screen);
   };
 
   const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
@@ -178,8 +170,14 @@ export function App() {
           cells={cells}
           round={active}
           index={index}
-          onIndex={setIndex}
-          onChange={setCells}
+          onIndex={(i) => {
+            setIndex(i);
+            stash('write', cells, i);
+          }}
+          onChange={(c) => {
+            setCells(c);
+            stash('write', c, index);
+          }}
           onDone={() => {
             stash('review', cells, index);
             setReviews(reviewsOf(cells));

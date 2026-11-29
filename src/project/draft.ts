@@ -1,6 +1,6 @@
 import type { Cell } from '../draw/cells';
 import { rasterize } from '../draw/raster';
-import type { Review } from '../jamo/split';
+import { reviewCell, type Review } from '../jamo/split';
 import { packBitmap, unpackBitmap } from './bitmap';
 import type { Project } from './project';
 
@@ -88,4 +88,12 @@ export function parseDraft(v: unknown): Draft | null {
     out.push({ syllable: c.syllable, bitmap: c.bitmap as string | null });
   }
   return { projectId, roundNo, source, stage, index, round: { sentences: [...round.sentences], chars: [...round.chars] }, cells: out, savedAt };
+}
+
+/** 보관한 회차를 이어 쓸 화면과 상태. 확인하기 단계여도 칸을 되살려 두어 다시 쓰기로 돌아갈 수 있게 한다. */
+export function resumeState(d: Draft): { screen: DraftStage; cells: Cell[]; index: number; reviews: Review[] } {
+  const cells = restoreCells(d);
+  const index = Math.max(0, Math.min(d.index, cells.length - 1));
+  const reviews = d.stage === 'review' ? cells.map(reviewCell).filter((r): r is Review => r !== null) : [];
+  return { screen: d.stage, cells, index, reviews };
 }
