@@ -78,7 +78,7 @@ function ProjectItem(props: { project: Project; onOpen: () => void; onDelete: ()
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
             {card.kid && <span class="badge">아이</span>}
           </span>
-          <Bar now={card.coverage} label={`완성도 ${card.coverage}%`} />
+          <Bar now={card.coverage} label={`완성도 ${Math.round(card.coverage)}%`} />
           <span class="caption num">
             완성도 {Math.round(card.coverage)}% · {p.rounds.length}회차 · {card.date}
           </span>

@@ -45,7 +45,7 @@ export function PlanScreen(props: {
           </>
         ) : (
           <>
-            <Ring now={plan.coverageBefore} next={plan.coverageAfter} label={`완성도 ${plan.coverageBefore}%, 다 쓰면 ${plan.coverageAfter}%`} />
+            <Ring now={plan.coverageBefore} next={plan.coverageAfter} label={`완성도 ${Math.round(plan.coverageBefore)}%, 다 쓰면 ${Math.round(plan.coverageAfter)}%`} />
             <div class="stack-sm" style={{ gap: '2px' }}>
               <span class="caption">
                 {project.rounds.length + 1}회차{project.mode === 'kid' && ' · 아이'}

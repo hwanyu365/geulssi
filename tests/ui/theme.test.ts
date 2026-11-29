@@ -59,6 +59,24 @@ describe('디자인 시스템 토큰', () => {
     }
   });
 
+  it('TC#75 누를 수 있는 것의 최소 높이·너비는 44px 이상이다', () => {
+    const vars: Record<string, number> = {};
+    for (const m of css.matchAll(/(--[a-z-]+)\s*:\s*(\d+)px/g)) vars[m[1]] ??= Number(m[2]);
+    const px = (v: string) => {
+      const ref = v.match(/^var\((--[a-z-]+)\)$/);
+      return ref ? vars[ref[1]] : Number(v.replace('px', ''));
+    };
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+    const interactive = rules.filter((r) => /(^|[\s,.>])(button|\.btn[a-z-]*|summary|label|\.choice|\.size)(?![a-z-])/.test(r.sel));
+    expect(interactive.length).toBeGreaterThan(5);
+    for (const r of interactive) {
+      for (const m of r.body.matchAll(/(?:^|;|\s)(min-height|height|width)\s*:\s*([^;]+);/g)) {
+        if (m[2].includes('%') || m[2] === 'auto') continue;
+        expect(px(m[2].trim()), `${r.sel} ${m[1]}: ${m[2]}`).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+
   it('TC#68 글꼴 파일을 싣지 않는다', () => {
     expect(css).not.toMatch(/@font-face/);
     expect(css).not.toMatch(/url\([^)]*\.(woff2?|ttf|otf)/);

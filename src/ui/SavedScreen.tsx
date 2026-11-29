@@ -33,7 +33,7 @@ export function SavedScreen(props: { project: Project; before: number; after: nu
               {Math.round(props.before)}% → {Math.round(props.after)}%
             </strong>
           </div>
-          <Bar now={props.before} next={props.after} goal={TARGET_COVERAGE} label={`완성도 ${props.before}%에서 ${props.after}%`} />
+          <Bar now={props.before} next={props.after} goal={TARGET_COVERAGE} label={`완성도 ${Math.round(props.before)}%에서 ${Math.round(props.after)}%`} />
           <div class="row caption">
             <span>{left === 0 ? `${TARGET_COVERAGE}%를 넘었어요. 이제 폰트로 받아 보세요` : `${TARGET_COVERAGE}%까지 약 ${left}번 남았어요`}</span>
             <span class="spacer" />
