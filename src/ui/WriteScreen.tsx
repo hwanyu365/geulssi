@@ -89,6 +89,7 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
       </p>
       <p class="target">{cell.syllable}</p>
       <canvas
+        class="paper-surface"
         ref={canvas}
         width={CELL_SIZE}
         height={CELL_SIZE}
