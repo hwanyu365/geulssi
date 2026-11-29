@@ -5,7 +5,6 @@ import type { BuildMessage } from '../font/font.worker';
 import { IDLE, progress } from '../font/progress';
 import type { Piece } from '../jamo/split';
 
-const ROUND = 1;
 const SAMPLE = '닭갈비 맛집 앞에 사람들이 줄을 섰다. 오늘은 비가 와서 우산을 썼어요.';
 
 interface Resources {
@@ -23,9 +22,9 @@ function release(r: Resources) {
   r.face = undefined;
 }
 
-export function FontScreen(props: { pieces: Map<string, Piece> }) {
+export function FontScreen(props: { pieces: Map<string, Piece>; round: number; defaultName: string }) {
   const summary = useMemo(() => summarize(props.pieces), [props.pieces]);
-  const [name, setName] = useState(DEFAULT_NAME);
+  const [name, setName] = useState(props.defaultName || DEFAULT_NAME);
   const [author, setAuthor] = useState('');
   const [ofl, setOfl] = useState(false);
   const [text, setText] = useState(SAMPLE);
@@ -37,7 +36,7 @@ export function FontScreen(props: { pieces: Map<string, Piece> }) {
 
   const build = () => {
     release(res.current);
-    const meta: FontMeta = { name, author, round: ROUND, year: new Date().getFullYear(), ofl };
+    const meta: FontMeta = { name, author, round: props.round, year: new Date().getFullYear(), ofl };
     const family = `geulssi-preview-${Date.now()}`;
     const w = new Worker(new URL('../font/font.worker.ts', import.meta.url), { type: 'module' });
     res.current.worker = w;

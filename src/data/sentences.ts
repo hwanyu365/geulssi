@@ -1,4 +1,4 @@
-export const SENTENCES: readonly string[] = [
+export const KID_SENTENCES: readonly string[] = [
   '우리 집 강아지는 꼬리를 흔들며 반겨 줘요.',
   '아빠랑 공원에서 자전거를 탔어요.',
   '엄마가 만든 김밥이 제일 맛있어요.',
@@ -39,6 +39,9 @@ export const SENTENCES: readonly string[] = [
   '우리 반 친구들은 모두 착해요.',
   '공룡 중에 티라노사우루스가 제일 커요.',
   '크리스마스에 선물을 받았어요.',
+];
+
+export const GENERAL_SENTENCES: readonly string[] = [
   '닭갈비 맛집 앞에 사람들이 줄을 섰다.',
   '흙탕물이 튀어서 바지가 더러워졌다.',
   '괜찮아요, 천천히 해도 돼요.',
@@ -140,5 +143,7 @@ export const SENTENCES: readonly string[] = [
   '섞어찌개가 보글보글 끓는다.',
   '엮은 바구니에 과일을 담았다.',
 ];
+
+export const SENTENCES: readonly string[] = [...KID_SENTENCES, ...GENERAL_SENTENCES];
 
 export const BANNED_SYLLABLES: ReadonlySet<string> = new Set(['좆', '좃', '씹']);
