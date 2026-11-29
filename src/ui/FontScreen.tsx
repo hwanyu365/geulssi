@@ -3,6 +3,7 @@ import { summarize } from '../font/compose';
 import { DEFAULT_NAME, fontNames, type FontMeta } from '../font/build';
 import type { BuildMessage } from '../font/font.worker';
 import { IDLE, progress } from '../font/progress';
+import type { Adjust } from '../adjust/stroke';
 import type { Piece } from '../jamo/split';
 import { ASCII_TOTAL } from '../latin/ascii';
 import { InstallGuide } from './InstallGuide';
@@ -24,7 +25,7 @@ function release(r: Resources) {
   r.face = undefined;
 }
 
-export function FontScreen(props: { pieces: Map<string, Piece>; round: number; defaultName: string }) {
+export function FontScreen(props: { pieces: Map<string, Piece>; round: number; defaultName: string; adjust: Adjust; onAdjust: (a: Adjust) => void }) {
   const summary = useMemo(() => summarize(props.pieces), [props.pieces]);
   const [name, setName] = useState(props.defaultName || DEFAULT_NAME);
   const [author, setAuthor] = useState('');
@@ -33,11 +34,17 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
   const [previewFamily, setPreviewFamily] = useState('');
   const [state, dispatch] = useReducer(progress, IDLE);
   const [postScriptName, setPostScriptName] = useState('');
+  const [strength, setStrength] = useState(props.adjust.strength);
   const res = useRef<Resources>({ urls: [] });
 
   useEffect(() => () => release(res.current), []);
 
-  const build = () => {
+  const commit = (next: Adjust) => {
+    props.onAdjust(next);
+    if (state.otfUrl) build(next);
+  };
+
+  const build = (adjust: Adjust = props.adjust) => {
     release(res.current);
     const meta: FontMeta = { name, author, round: props.round, year: new Date().getFullYear(), ofl };
     const family = `geulssi-preview-${Date.now()}`;
@@ -73,7 +80,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
       res.current.urls.push(url);
       dispatch({ type: 'woff2', url, ms: msg.ms });
     };
-    w.postMessage({ pieces: [...props.pieces.values()], meta });
+    w.postMessage({ pieces: [...props.pieces.values()], meta, adjust });
   };
 
   return (
@@ -91,7 +98,17 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
       <label>
         <input type="checkbox" checked={ofl} onChange={(e) => setOfl(e.currentTarget.checked)} /> 누구나 쓰게 허락 (OFL)
       </label>
-      <button type="button" onClick={build} disabled={state.busy || summary.own + summary.borrowed + summary.ascii === 0}>
+      <fieldset>
+        <legend>보정</legend>
+        <label>
+          강도 <input type="range" min={0} max={100} step={1} value={strength} disabled={state.busy} onInput={(e) => setStrength(Number(e.currentTarget.value))} onChange={(e) => commit({ ...props.adjust, strength: Number(e.currentTarget.value) })} /> {strength}{' '}
+          <small>(0 그대로 ~ 100 반듯하게)</small>
+        </label>{' '}
+        <label>
+          <input type="checkbox" checked={props.adjust.stroke} disabled={state.busy} onChange={(e) => commit({ ...props.adjust, stroke: e.currentTarget.checked })} /> 획 굵기 맞추기
+        </label>
+      </fieldset>
+      <button type="button" onClick={() => build()} disabled={state.busy || summary.own + summary.borrowed + summary.ascii === 0}>
         {state.busy ? '만드는 중…' : '폰트 만들기'}
       </button>
       {state.error && <p role="alert">폰트를 만들지 못했어요: {state.error}. 다시 눌러 주세요.</p>}

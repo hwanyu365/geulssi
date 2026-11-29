@@ -1,3 +1,4 @@
+import type { Adjust } from '../adjust/stroke';
 import { KID_SENTENCES, SENTENCES } from '../data/sentences';
 import { coverage } from '../hangul/coverage';
 import { keysOf } from '../hangul/jamo';
@@ -36,12 +37,22 @@ export interface Project {
   updatedAt: string;
   pieces: Record<string, StoredPiece>;
   rounds: RoundRecord[];
+  adjust?: Adjust;
 }
 
 export const ROUND_SIZE: Record<Mode, RoundSize> = {
   normal: DEFAULT_ROUND,
   kid: { sentences: 2, chars: 5 },
 };
+
+export const DEFAULT_ADJUST: Record<Mode, Adjust> = {
+  normal: { strength: 40, stroke: true },
+  kid: { strength: 0, stroke: true },
+};
+
+export const adjustOf = (p: Project): Adjust => p.adjust ?? DEFAULT_ADJUST[p.mode];
+
+export const withAdjust = (p: Project, adjust: Adjust, now: string): Project => ({ ...p, adjust: { ...adjust }, updatedAt: now });
 
 export const poolFor = (mode: Mode) => (mode === 'kid' ? KID_SENTENCES : SENTENCES);
 
@@ -140,6 +151,13 @@ function readRound(v: unknown): RoundRecord | null {
   return { n, sentences: [...sentences], chars: [...chars], coverageBefore, coverageAfter, savedAt };
 }
 
+function readAdjust(v: unknown): Adjust | null {
+  if (!isObject(v)) return null;
+  const { strength, stroke } = v;
+  if (!Number.isInteger(strength) || (strength as number) < 0 || (strength as number) > 100 || typeof stroke !== 'boolean') return null;
+  return { strength: strength as number, stroke };
+}
+
 function readProject(o: Record<string, unknown>): Project | null {
   const { id, name, mode, createdAt, updatedAt, pieces, rounds } = o;
   if (!isString(id) || !isString(name) || (mode !== 'normal' && mode !== 'kid') || !isString(createdAt) || !isString(updatedAt)) return null;
@@ -156,7 +174,10 @@ function readProject(o: Record<string, unknown>): Project | null {
     if (!round) return null;
     outRounds.push(round);
   }
-  return { format: FORMAT, version: VERSION, id, name, mode, createdAt, updatedAt, pieces: outPieces, rounds: outRounds };
+  const project: Project = { format: FORMAT, version: VERSION, id, name, mode, createdAt, updatedAt, pieces: outPieces, rounds: outRounds };
+  if (o.adjust === undefined) return project;
+  const adjust = readAdjust(o.adjust);
+  return adjust ? { ...project, adjust } : null;
 }
 
 export function importAs(p: Project, existingIds: ReadonlySet<string>, newId: string): Project {

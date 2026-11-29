@@ -3,7 +3,7 @@ import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
 import { ASCII_TOTAL, asciiCount, planAscii } from './latin/ascii';
 import { planRound, type RoundSize } from './plan/select';
-import { haveKeys, importAs, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
+import { adjustOf, haveKeys, importAs, withAdjust, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
@@ -184,7 +184,13 @@ export function App() {
     return (
       <main>
         {banner}
-        <FontScreen pieces={projectPieces(project)} round={Math.max(1, project.rounds.length)} defaultName={project.name} />
+        <FontScreen
+          pieces={projectPieces(project)}
+          round={Math.max(1, project.rounds.length)}
+          defaultName={project.name}
+          adjust={adjustOf(project)}
+          onAdjust={(a) => keep(withAdjust(project, a, new Date().toISOString()))}
+        />
         <button type="button" onClick={() => setScreen('home')}>
           작업 목록
         </button>
