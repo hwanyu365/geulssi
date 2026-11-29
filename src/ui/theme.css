@@ -405,3 +405,23 @@ legend { padding: 0; font-weight: 700; margin-bottom: var(--space-2); }
 .piece-name { font-weight: 700; }
 .piece { width: var(--touch); min-height: var(--touch); padding: 0; border-color: var(--hairline); background: var(--paper); }
 .piece canvas { width: 100%; height: 100%; display: block; border-radius: var(--radius-md); }
+
+/* 폰트 받기 */
+.preview { font-size: 40px; line-height: 1.35; padding: var(--space-3); border-radius: var(--radius-md); color: #2B2A28; overflow-wrap: anywhere; min-height: 120px; }
+.preview .glyph-borrowed { text-decoration: underline dotted #C23B4E; text-underline-offset: 6px; }
+.preview .glyph-missing { color: #9E978C; font-family: var(--font-ui); }
+.building { min-height: 120px; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); color: var(--text-muted); }
+.bar-busy > span { width: 40%; animation: busy 1.2s ease-in-out infinite alternate; }
+@keyframes busy { from { left: 0; } to { left: 60%; } }
+@media (prefers-reduced-motion: reduce) { .bar-busy > span { animation: none; width: 100%; opacity: 0.4; } }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); text-align: center; }
+.stat { background: var(--surface); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px; }
+.stat strong { font-size: 18px; font-weight: 800; }
+.download { min-height: 56px; flex-direction: column; gap: 0; }
+.download small { font-size: 12px; font-weight: 500; opacity: 0.85; }
+.folds { padding: 0; overflow: hidden; }
+.fold + .fold { border-top: 1px solid var(--hairline); }
+.fold > summary { min-height: 52px; padding: 0 var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); cursor: pointer; font-weight: 600; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > :not(summary) { padding: 0 var(--space-4) var(--space-4); }
+.install { display: flex; flex-direction: column; gap: var(--space-2); }

@@ -81,3 +81,15 @@ export function writeContext(round: { sentences: readonly string[]; chars: reado
 }
 
 export const nextButton = (index: number, total: number, empty: boolean) => ({ label: index === total - 1 ? '다 썼어요, 확인하기' : '다음 글자', skip: empty });
+
+type Btn = { label: string; href: string | null };
+
+export function downloadButtons(s: { busy: boolean; otfUrl?: string; woff2Url?: string }): { otf: Btn; web: Btn } {
+  return {
+    otf: { label: s.busy && !s.otfUrl ? '만드는 중…' : '내 폰트 받기', href: s.otfUrl ?? null },
+    web: { label: s.woff2Url ? '웹용 받기' : '웹용 파일 준비 중', href: s.woff2Url ?? null },
+  };
+}
+
+export const LOW_COVERAGE = 50;
+export const lowCoverage = (coverage: number) => coverage < LOW_COVERAGE;
