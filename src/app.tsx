@@ -1,30 +1,105 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
-import { collectPieces, reviewCell, type Review } from './jamo/split';
-import { DEFAULT_ROUND, planRound, type RoundSize } from './plan/select';
+import { reviewCell, type Review } from './jamo/split';
+import { planRound, type RoundSize } from './plan/select';
+import { haveKeys, importAs, newProject, poolFor, projectPieces, ROUND_SIZE, saveRound, type Mode, type Project } from './project/project';
+import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
+import { HomeScreen } from './ui/HomeScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
+import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
 
-const SIZES: { label: string; size: RoundSize }[] = [
-  { label: '적게', size: { sentences: 1, chars: 10 } },
-  { label: '기본', size: DEFAULT_ROUND },
-  { label: '많이', size: { sentences: 3, chars: 25 } },
-  { label: '한 번에 전부', size: { sentences: DEFAULT_ROUND.sentences, chars: 'all' } },
-];
+type Screen = 'loading' | 'home' | 'plan' | 'write' | 'review' | 'saved' | 'font';
 
-type Screen = 'plan' | 'write' | 'review' | 'font';
+function sizesFor(mode: Mode): { label: string; size: RoundSize }[] {
+  const base = ROUND_SIZE[mode];
+  return [
+    { label: '기본', size: base },
+    { label: '적게', size: { sentences: 1, chars: Math.max(5, Math.round(Number(base.chars) / 2)) } },
+    { label: '많이', size: { sentences: 3, chars: Number(base.chars) + 10 } },
+    { label: '한 번에 전부', size: { sentences: base.sentences, chars: 'all' } },
+  ];
+}
+
+const byUpdated = (a: Project, b: Project) => b.updatedAt.localeCompare(a.updatedAt);
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>('plan');
-  const [sizeIndex, setSizeIndex] = useState(1);
-  const plan = useMemo(() => planRound(new Set(), SIZES[sizeIndex].size), [sizeIndex]);
+  const [screen, setScreen] = useState<Screen>('loading');
+  const [store, setStore] = useState<ProjectStore | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [project, setProject] = useState<Project | null>(null);
+  const [sizeIndex, setSizeIndex] = useState(0);
   const [cells, setCells] = useState<Cell[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [saved, setSaved] = useState({ before: 0, after: 0 });
+  const [storeError, setStoreError] = useState('');
+
+  useEffect(() => {
+    openStore(globalThis.indexedDB)
+      .then(async (s) => {
+        setStore(s);
+        if (s) setProjects((await s.list()).sort(byUpdated));
+      })
+      .catch(() => setStoreError('저장된 작업을 불러오지 못했어요.'))
+      .finally(() => setScreen('home'));
+  }, []);
+
+  const banner = storeError && (
+    <p role="alert">
+      {storeError}{' '}
+      <button type="button" onClick={() => setStoreError('')}>
+        닫기
+      </button>
+    </p>
+  );
+
+  const keep = async (p: Project) => {
+    setProject(p);
+    setProjects((list) => [p, ...list.filter((x) => x.id !== p.id)].sort(byUpdated));
+    if (store && !(await persist(store, p))) setStoreError('작업을 저장하지 못했어요. 저장 공간이 부족할 수 있어요. 작업 목록에서 내보내기로 파일을 받아 두세요.');
+  };
+
+  const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
+  const plan = useMemo(
+    () => (project ? planRound(haveKeys(project), { ...sizes[sizeIndex].size, pool: poolFor(project.mode) }) : null),
+    [project, sizes, sizeIndex],
+  );
+
+  if (screen === 'loading') return <main>불러오는 중…</main>;
+
+  if (screen === 'home' || !project || !plan) {
+    return (
+      <main>
+        {banner}
+        <HomeScreen
+          projects={projects}
+          stored={store !== null}
+          onCreate={async (name, mode) => {
+            await keep(newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() }));
+            setSizeIndex(0);
+            setScreen('plan');
+          }}
+          onOpen={(p) => {
+            setProject(p);
+            setSizeIndex(0);
+            setScreen('plan');
+          }}
+          onImport={(p) => keep(importAs(p, new Set(projects.map((x) => x.id)), crypto.randomUUID()))}
+          onDelete={async (p) => {
+            const result = await removeFrom(store, projects, p.id);
+            setProjects(result.projects);
+            if (!result.ok) setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+          }}
+        />
+      </main>
+    );
+  }
 
   if (screen === 'write') {
     return (
       <main>
+        {banner}
         <h1>화면에 쓰기</h1>
         <WriteScreen
           cells={cells}
@@ -41,7 +116,18 @@ export function App() {
   if (screen === 'review') {
     return (
       <main>
-        <ReviewScreen reviews={reviews} onChange={setReviews} onNext={() => setScreen('font')} />
+        {banner}
+        <ReviewScreen
+          reviews={reviews}
+          onChange={setReviews}
+          nextLabel="이번 회차 저장"
+          onNext={async () => {
+            const result = saveRound(project, plan, reviews, new Date().toISOString());
+            await keep(result.project);
+            setSaved({ before: result.before, after: result.after });
+            setScreen('saved');
+          }}
+        />
         <button type="button" onClick={() => setScreen('write')}>
           다시 쓰기
         </button>
@@ -49,12 +135,32 @@ export function App() {
     );
   }
 
+  if (screen === 'saved') {
+    return (
+      <main>
+        {banner}
+        <SavedScreen
+          project={project}
+          before={saved.before}
+          after={saved.after}
+          onFont={() => setScreen('font')}
+          onNext={() => {
+            setSizeIndex(0);
+            setScreen('plan');
+          }}
+          onHome={() => setScreen('home')}
+        />
+      </main>
+    );
+  }
+
   if (screen === 'font') {
     return (
       <main>
-        <FontScreen pieces={collectPieces(reviews)} />
-        <button type="button" onClick={() => setScreen('review')}>
-          확인하기로 돌아가기
+        {banner}
+        <FontScreen pieces={projectPieces(project)} round={Math.max(1, project.rounds.length)} defaultName={project.name} />
+        <button type="button" onClick={() => setScreen('home')}>
+          작업 목록
         </button>
       </main>
     );
@@ -62,11 +168,14 @@ export function App() {
 
   return (
     <main>
-      <h1>글씨</h1>
-      <p>오늘 쓸 내용</p>
+      {banner}
+      <h1>{project.name}</h1>
+      <p>
+        {project.rounds.length + 1}회차 쓸 내용 {project.mode === 'kid' && '(아이 모드)'}
+      </p>
       <fieldset>
         <legend>분량</legend>
-        {SIZES.map((s, i) => (
+        {sizes.map((s, i) => (
           <label key={s.label}>
             <input type="radio" name="size" checked={i === sizeIndex} onChange={() => setSizeIndex(i)} />
             {s.label}
@@ -92,6 +201,14 @@ export function App() {
         }}
       >
         화면에 쓰기
+      </button>
+      {project.rounds.length > 0 && (
+        <button type="button" onClick={() => setScreen('font')}>
+          지금까지로 폰트 만들기
+        </button>
+      )}
+      <button type="button" onClick={() => setScreen('home')}>
+        작업 목록
       </button>
     </main>
   );
