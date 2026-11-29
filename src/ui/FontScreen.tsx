@@ -2,6 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { summarize } from '../font/compose';
 import { DEFAULT_NAME, fontNames, type FontMeta } from '../font/build';
 import type { BuildMessage } from '../font/font.worker';
+import { release as releasePreview, watchPreview, type Resources as PreviewResources } from '../font/preview';
 import { IDLE, progress } from '../font/progress';
 import type { Adjust } from '../adjust/stroke';
 import type { Piece } from '../jamo/split';
@@ -10,20 +11,9 @@ import { InstallGuide } from './InstallGuide';
 
 const SAMPLE = '닭갈비 맛집 앞에 사람들이 줄을 섰다. 오늘은 비가 와서 우산을 썼어요.';
 
-interface Resources {
-  worker?: Worker;
-  urls: string[];
-  face?: FontFace;
-}
+type Resources = PreviewResources<Worker, FontFace>;
 
-function release(r: Resources) {
-  r.worker?.terminate();
-  r.urls.forEach((u) => URL.revokeObjectURL(u));
-  if (r.face) document.fonts.delete(r.face);
-  r.worker = undefined;
-  r.urls = [];
-  r.face = undefined;
-}
+const release = (r: Resources) => releasePreview(r, document.fonts, (u) => URL.revokeObjectURL(u));
 
 export function FontScreen(props: { pieces: Map<string, Piece>; round: number; defaultName: string; adjust: Adjust; onAdjust: (a: Adjust) => void }) {
   const summary = useMemo(() => summarize(props.pieces), [props.pieces]);
@@ -66,14 +56,10 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
         res.current.urls.push(url);
         dispatch({ type: 'otf', url, ms: msg.ms });
         const face = new FontFace(family, msg.otf);
-        face
-          .load()
-          .then(() => {
-            document.fonts.add(face);
-            res.current.face = face;
-            setPreviewFamily(family);
-          })
-          .catch(() => dispatch({ type: 'previewError' }));
+        void watchPreview(res.current, w, face, () => face.load(), document.fonts, {
+          loaded: () => setPreviewFamily(family),
+          failed: () => dispatch({ type: 'previewError' }),
+        });
         return;
       }
       const url = URL.createObjectURL(new Blob([new Uint8Array(msg.woff2)], { type: 'font/woff2' }));
