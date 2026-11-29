@@ -2,21 +2,37 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { addStroke, clearCell, undoStroke, type Cell, type Point, type Stroke } from '../draw/cells';
 import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
+import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
 
 const VIEW = 320;
 
-function drawCell(canvas: HTMLCanvasElement, strokes: readonly Stroke[]) {
+function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
+  ctx.strokeStyle = color;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(CELL_SIZE, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawCell(canvas: HTMLCanvasElement, strokes: readonly Stroke[], ascii: boolean) {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
   ctx.strokeStyle = '#ddd';
   ctx.lineWidth = 1;
   ctx.strokeRect(0.5, 0.5, CELL_SIZE - 1, CELL_SIZE - 1);
-  ctx.beginPath();
-  ctx.moveTo(CELL_SIZE / 2, 0);
-  ctx.lineTo(CELL_SIZE / 2, CELL_SIZE);
-  ctx.moveTo(0, CELL_SIZE / 2);
-  ctx.lineTo(CELL_SIZE, CELL_SIZE / 2);
-  ctx.stroke();
+  if (ascii) {
+    guideLine(ctx, X_HEIGHT, '#ccc');
+    guideLine(ctx, BASELINE, '#6b9bd8');
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(CELL_SIZE / 2, 0);
+    ctx.lineTo(CELL_SIZE / 2, CELL_SIZE);
+    ctx.moveTo(0, CELL_SIZE / 2);
+    ctx.lineTo(CELL_SIZE, CELL_SIZE / 2);
+    ctx.stroke();
+  }
   ctx.strokeStyle = '#111';
   ctx.lineWidth = STROKE_WIDTH;
   ctx.lineCap = 'round';
@@ -39,7 +55,7 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
   const update = (next: Cell) => onChange(cells.map((c, i) => (i === index ? next : c)));
 
   useEffect(() => {
-    if (canvas.current) drawCell(canvas.current, cell.strokes);
+    if (canvas.current) drawCell(canvas.current, cell.strokes, isAscii(cell.syllable));
   }, [cell]);
 
   const toCell = (e: PointerEvent): Point => {
@@ -53,12 +69,12 @@ export function WriteScreen(props: { cells: Cell[]; onChange: (cells: Cell[]) =>
     e.preventDefault();
     if (e.button !== 0 || !tracker.current.down(e.pointerId, toCell(e))) return;
     canvas.current!.setPointerCapture(e.pointerId);
-    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!]);
+    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!], isAscii(cell.syllable));
   };
   const onMove = (e: PointerEvent) => {
     e.preventDefault();
     if (!tracker.current.move(e.pointerId, toCell(e))) return;
-    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!]);
+    drawCell(canvas.current!, [...cell.strokes, tracker.current.current!], isAscii(cell.syllable));
   };
   const onUp = (e: PointerEvent) => {
     const stroke = tracker.current.up(e.pointerId);

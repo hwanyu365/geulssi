@@ -1,8 +1,9 @@
 import opentype from 'opentype.js';
 import { compress } from 'woff2-encoder';
 import { ALL_SYLLABLES } from '../hangul/jamo';
+import { ASCII_CHARS } from '../latin/ascii';
 import type { Piece } from '../jamo/split';
-import { ASCENDER, DESCENDER, UNITS_PER_EM, composeSyllable } from './compose';
+import { ASCENDER, DESCENDER, UNITS_PER_EM, composeAscii, composeSyllable, type ComposedGlyph } from './compose';
 
 export const DEFAULT_NAME = '내 글씨';
 const SPACE_ADVANCE = UNITS_PER_EM * 0.3;
@@ -37,8 +38,11 @@ export function buildFont(pieces: ReadonlyMap<string, Piece>, meta: FontMeta): A
     new opentype.Glyph({ name: '.notdef', advanceWidth: UNITS_PER_EM / 2, path: new opentype.Path() }),
     new opentype.Glyph({ name: 'space', unicode: 32, advanceWidth: SPACE_ADVANCE, path: new opentype.Path() }),
   ];
-  for (const ch of ALL_SYLLABLES) {
-    const g = composeSyllable(ch, pieces);
+  const chars: [string, ComposedGlyph][] = [
+    ...ASCII_CHARS.map((ch) => [ch, composeAscii(ch, pieces)] as [string, ComposedGlyph]),
+    ...ALL_SYLLABLES.map((ch) => [ch, composeSyllable(ch, pieces)] as [string, ComposedGlyph]),
+  ];
+  for (const [ch, g] of chars) {
     if (g.kind === 'missing') continue;
     const path = new opentype.Path();
     for (const loop of g.loops) {
@@ -46,7 +50,7 @@ export function buildFont(pieces: ReadonlyMap<string, Piece>, meta: FontMeta): A
       path.close();
     }
     const cp = ch.charCodeAt(0);
-    glyphs.push(new opentype.Glyph({ name: `uni${cp.toString(16).toUpperCase()}`, unicode: cp, advanceWidth: Math.round(g.advance), path }));
+    glyphs.push(new opentype.Glyph({ name: `uni${cp.toString(16).toUpperCase().padStart(4, '0')}`, unicode: cp, advanceWidth: Math.round(g.advance), path }));
   }
 
   const names = fontNames(meta);

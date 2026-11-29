@@ -2,6 +2,7 @@ import { CELL_SIZE } from '../draw/raster';
 import { coverage } from '../hangul/coverage';
 import { ALL_SYLLABLES, keysOf } from '../hangul/jamo';
 import { regions, type Piece } from '../jamo/split';
+import { ASCII_CHARS, asciiCount, asciiKey } from '../latin/ascii';
 import { traceBitmap, type Loop } from './outline';
 
 export const UNITS_PER_EM = 1000;
@@ -89,6 +90,17 @@ export function composeSyllable(ch: string, pieces: ReadonlyMap<string, Piece>):
     if (own) cellLoops.push(...outlineOf(own));
     else cellLoops.push(...fitToRegion(outlineOf(findBorrow(key, pieces)!), roleBoxes[idx]!));
   });
+  return placeInEm(kind, cellLoops);
+}
+
+const composeAsciiKind = (ch: string, pieces: ReadonlyMap<string, Piece>): Kind => (pieces.has(asciiKey(ch)) ? 'own' : 'missing');
+
+export function composeAscii(ch: string, pieces: ReadonlyMap<string, Piece>): ComposedGlyph {
+  const own = pieces.get(asciiKey(ch));
+  return own ? placeInEm('own', outlineOf(own)) : { kind: 'missing', loops: [], advance: 0 };
+}
+
+function placeInEm(kind: Kind, cellLoops: readonly Loop[]): ComposedGlyph {
   const em = cellLoops.map((l) => l.map(([x, y]) => [x * SCALE, ASCENDER - y * SCALE] as [number, number]));
   if (!em.length) return { kind, loops: [], advance: 2 * SIDE_MARGIN };
   const [minX, , maxX] = bounds(em);
@@ -104,6 +116,7 @@ export interface Summary {
   own: number;
   borrowed: number;
   missing: number;
+  ascii: number;
   coverage: number;
   kindOf: (ch: string) => Kind;
 }
@@ -116,5 +129,6 @@ export function summarize(pieces: ReadonlyMap<string, Piece>): Summary {
     kinds.set(ch, kd);
     count[kd]++;
   }
-  return { ...count, coverage: coverage(new Set(pieces.keys())), kindOf: (ch) => kinds.get(ch) ?? 'missing' };
+  for (const ch of ASCII_CHARS) kinds.set(ch, composeAsciiKind(ch, pieces));
+  return { ...count, ascii: asciiCount(pieces.keys()), coverage: coverage(new Set(pieces.keys())), kindOf: (ch) => kinds.get(ch) ?? 'missing' };
 }

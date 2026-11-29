@@ -1,3 +1,5 @@
+import { asciiKind, isAscii } from '../latin/ascii';
+
 type Rect = [number, number, number, number];
 
 export const PAGE = { w: 210, h: 297 };
@@ -59,6 +61,8 @@ export function layoutRound(round: { sentences: readonly string[]; chars: readon
   };
   for (const s of round.sentences) push(lineOf(s));
   push(round.chars.filter(isSyllable));
+  const ascii = round.chars.filter(isAscii);
+  for (const kind of new Set(ascii.map(asciiKind))) push(ascii.filter((ch) => asciiKind(ch) === kind));
 
   const limit = MAX_PAGES * GRID.rows;
   const pages: PaperCell[][] = [];
