@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { cellsFromRound } from '../../src/draw/cells';
+import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
+import { planAscii } from '../../src/latin/ascii';
+import { planRound } from '../../src/plan/select';
+import { newProject, poolFor, type Project } from '../../src/project/project';
+import { STEP, homeView, projectCard, savedPrimary, sizeOptions } from '../../src/ui/view';
+
+const TODAY = new Date('2026-11-29T12:00:00Z');
+const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
+const round = (n: number, savedAt: string) => ({ n, sentences: [], chars: [], coverageBefore: 0, coverageAfter: 10, savedAt });
+
+describe('화면 값', () => {
+  it('TC#69 작업 카드 행동·날짜', () => {
+    expect(projectCard(make(), TODAY)).toMatchObject({ action: '첫 회 쓰기', date: '11월 20일', kid: true, coverage: 0 });
+    const p = make({ rounds: [round(1, '2026-11-21T09:00:00.000Z'), round(2, '2026-11-28T09:00:00.000Z')] });
+    expect(projectCard(p, TODAY)).toMatchObject({ action: '이어 쓰기 · 3회차', date: '11월 28일' });
+    expect(projectCard(make({ createdAt: '2025-03-02T09:00:00.000Z' }), TODAY).date).toBe('2025년 3월 2일');
+  });
+
+  it('TC#70 분량 선택지의 칸 수와 영문·숫자 다 모음', () => {
+    const have = new Set<string>();
+    const opts = sizeOptions('normal', have);
+    expect(opts.map((o) => o.label)).toEqual(['기본', '적게', '많이', '한 번에 전부', '영문·숫자']);
+    for (const o of opts.slice(0, 4)) {
+      const plan = planRound(have, { ...(o.size as object), pool: poolFor('normal') } as Parameters<typeof planRound>[1]);
+      expect(o.cells).toBe(cellsFromRound(plan).length);
+    }
+    expect(opts[4]).toMatchObject({ cells: 94, disabled: false });
+    const full = new Set(ASCII_CHARS.map(asciiKey));
+    expect(sizeOptions('kid', full)[4]).toMatchObject({ cells: planAscii(full).chars.length, disabled: true, note: '다 모았어요' });
+  }, 30000);
+
+  it('TC#71 회차 저장 결과 주 행동', () => {
+    expect(savedPrimary(90)).toBe('font');
+    expect(savedPrimary(95.2)).toBe('font');
+    expect(savedPrimary(89.9)).toBe('next');
+  });
+
+  it('TC#72 화면 단계 번호', () => {
+    expect(STEP).toEqual({ plan: 1, write: 2, paper: 2, review: 3, saved: 4 });
+  });
+
+  it('TC#73 소개 펼침과 주 행동', () => {
+    expect(homeView([])).toEqual({ intro: 'open', primary: { kind: 'create' } });
+    const older = make({ id: 'a', updatedAt: '2026-11-21T00:00:00.000Z' });
+    const newer = make({ id: 'b', updatedAt: '2026-11-28T00:00:00.000Z' });
+    expect(homeView([older, newer])).toEqual({ intro: 'collapsed', primary: { kind: 'continue', project: newer } });
+  });
+});

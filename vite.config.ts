@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'node',
+    // vitest 는 CSS 를 빈 내용으로 읽는다 → 토큰 대비 테스트가 테마 파일을 읽도록 그 파일만 처리한다.
+    css: { include: [/theme\.css/] },
   },
 });

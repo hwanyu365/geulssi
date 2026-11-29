@@ -1,0 +1,64 @@
+import { cellsFromRound } from '../draw/cells';
+import { coverage } from '../hangul/coverage';
+import { ASCII_TOTAL, asciiCount, planAscii } from '../latin/ascii';
+import { planRound, type RoundSize } from '../plan/select';
+import { haveKeys, poolFor, ROUND_SIZE, TARGET_COVERAGE, type Mode, type Project } from '../project/project';
+
+export function sizesFor(mode: Mode): { label: string; size: RoundSize | 'ascii' }[] {
+  const base = ROUND_SIZE[mode];
+  return [
+    { label: '기본', size: base },
+    { label: '적게', size: { sentences: 1, chars: Math.max(5, Math.round(Number(base.chars) / 2)) } },
+    { label: '많이', size: { sentences: 3, chars: Number(base.chars) + 10 } },
+    { label: '한 번에 전부', size: { sentences: base.sentences, chars: 'all' } },
+    { label: '영문·숫자', size: 'ascii' },
+  ];
+}
+
+export const planFor = (mode: Mode, have: ReadonlySet<string>, size: RoundSize | 'ascii') =>
+  size === 'ascii' ? planAscii(have) : planRound(have, { ...size, pool: poolFor(mode) });
+
+export interface SizeOption {
+  label: string;
+  size: RoundSize | 'ascii';
+  cells: number;
+  disabled: boolean;
+  note?: string;
+}
+
+export function sizeOptions(mode: Mode, have: ReadonlySet<string>): SizeOption[] {
+  return sizesFor(mode).map(({ label, size }) => {
+    const cells = cellsFromRound(planFor(mode, have, size)).length;
+    const full = size === 'ascii' && asciiCount(have) === ASCII_TOTAL;
+    return full ? { label, size, cells, disabled: true, note: '다 모았어요' } : { label, size, cells, disabled: false };
+  });
+}
+
+export function formatDate(iso: string, today: Date): string {
+  const d = new Date(iso);
+  const md = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return d.getFullYear() === today.getFullYear() ? md : `${d.getFullYear()}년 ${md}`;
+}
+
+export function projectCard(p: Project, today: Date) {
+  const last = p.rounds.at(-1);
+  return {
+    action: last ? `이어 쓰기 · ${p.rounds.length + 1}회차` : '첫 회 쓰기',
+    date: formatDate(last?.savedAt ?? p.createdAt, today),
+    coverage: coverage(haveKeys(p)),
+    kid: p.mode === 'kid',
+  };
+}
+
+export type HomePrimary = { kind: 'create' } | { kind: 'continue'; project: Project };
+
+export function homeView(projects: readonly Project[]): { intro: 'open' | 'collapsed'; primary: HomePrimary } {
+  if (!projects.length) return { intro: 'open', primary: { kind: 'create' } };
+  const latest = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+  return { intro: 'collapsed', primary: { kind: 'continue', project: latest } };
+}
+
+export const savedPrimary = (after: number): 'font' | 'next' => (after >= TARGET_COVERAGE ? 'font' : 'next');
+
+export const STEP = { plan: 1, write: 2, paper: 2, review: 3, saved: 4 } as const;
+export const STEP_NAMES = ['쓸 내용', '쓰기', '확인', '저장'] as const;
