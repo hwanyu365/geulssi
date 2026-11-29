@@ -1,6 +1,7 @@
 import { cellsFromRound } from '../draw/cells';
 import { coverage } from '../hangul/coverage';
-import { ASCII_TOTAL, asciiCount, planAscii } from '../latin/ascii';
+import { keysOf } from '../hangul/jamo';
+import { ASCII_TOTAL, asciiCount, isAscii, planAscii } from '../latin/ascii';
 import { planRound, type RoundSize } from '../plan/select';
 import { haveKeys, poolFor, ROUND_SIZE, TARGET_COVERAGE, type Mode, type Project } from '../project/project';
 
@@ -62,3 +63,21 @@ export const savedPrimary = (after: number): 'font' | 'next' => (after >= TARGET
 
 export const STEP = { plan: 1, write: 2, paper: 2, review: 3, saved: 4 } as const;
 export const STEP_NAMES = ['쓸 내용', '쓰기', '확인', '저장'] as const;
+
+export type WriteContext = { kind: 'sentence'; text: string; at: number } | { kind: 'chars'; label: '보충 글자' | '영문·숫자' };
+
+/** 칸 번호를 문장 속 위치로 바꾼다. 칸은 문장의 한글 음절만 차례로 만든다 (cellsFromRound 와 같은 규칙). */
+export function writeContext(round: { sentences: readonly string[]; chars: readonly string[] }, index: number): WriteContext {
+  let n = 0;
+  for (const text of round.sentences) {
+    const chars = [...text];
+    for (let at = 0; at < chars.length; at++) {
+      if (keysOf(chars[at]).length === 0) continue;
+      if (n === index) return { kind: 'sentence', text, at };
+      n++;
+    }
+  }
+  return { kind: 'chars', label: round.chars.some(isAscii) ? '영문·숫자' : '보충 글자' };
+}
+
+export const nextButton = (index: number, total: number, empty: boolean) => ({ label: index === total - 1 ? '다 썼어요, 확인하기' : '다음 글자', skip: empty });

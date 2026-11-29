@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
+import { cellsFromReviews, makeDraft, parseDraft, resumable, resumeState, type Draft } from './project/draft';
 import { adjustOf, haveKeys, importAs, withAdjust, newProject, projectPieces, saveRound, type Project } from './project/project';
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
-import { Steps, TopBar } from './ui/parts';
+import { Bar, Steps, TopBar } from './ui/parts';
 import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
@@ -14,8 +15,10 @@ import { WriteScreen } from './ui/WriteScreen';
 import { planFor, sizesFor, STEP } from './ui/view';
 
 type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
+type RoundText = { sentences: string[]; chars: string[] };
 
 const byUpdated = (a: Project, b: Project) => b.updatedAt.localeCompare(a.updatedAt);
+const reviewsOf = (cells: readonly Cell[]) => cells.map(reviewCell).filter((r): r is Review => r !== null);
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('loading');
@@ -23,11 +26,15 @@ export function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [sizeIndex, setSizeIndex] = useState(0);
+  const [round, setRound] = useState<RoundText | null>(null);
   const [cells, setCells] = useState<Cell[]>([]);
+  const [index, setIndex] = useState(0);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [source, setSource] = useState<WriteWay>('write');
   const [saved, setSaved] = useState({ before: 0, after: 0 });
   const [storeError, setStoreError] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [quitting, setQuitting] = useState(false);
 
   useEffect(() => {
     openStore(globalThis.indexedDB)
@@ -39,6 +46,47 @@ export function App() {
       .finally(() => setScreen('home'));
   }, []);
 
+  const keep = async (p: Project) => {
+    setProject(p);
+    setProjects((list) => [p, ...list.filter((x) => x.id !== p.id)].sort(byUpdated));
+    if (store && !(await persist(store, p))) setStoreError('작업을 저장하지 못했어요. 저장 공간이 부족할 수 있어요. 작업 목록에서 파일로 내보내 두세요.');
+  };
+
+  const stash = (stage: Draft['stage'], c: readonly Cell[], i: number) => {
+    if (!store || !project || !round) return;
+    store.putDraft(makeDraft({ project, round, source, stage, index: i, cells: c, now: new Date().toISOString() })).catch(() => {});
+  };
+  const dropDraft = (p: Project) => {
+    setDraft(null);
+    store?.removeDraft(p.id).catch(() => setStoreError('쓰던 글씨를 지우지 못했어요. 작업을 다시 열면 이어 쓰기가 다시 나올 수 있어요.'));
+  };
+
+  const open = async (p: Project) => {
+    setProject(p);
+    setSizeIndex(0);
+    setRound(null);
+    setQuitting(false);
+    setDraft(null);
+    setScreen('plan');
+    const found = parseDraft(await store?.getDraft(p.id).catch(() => undefined));
+    if (found && resumable(found, p)) setDraft(found);
+    else if (found) store?.removeDraft(p.id).catch(() => {});
+  };
+
+  const resume = (d: Draft) => {
+    const next = resumeState(d);
+    setRound(d.round);
+    setSource(d.source);
+    setDraft(null);
+    setCells(next.cells);
+    setIndex(next.index);
+    setReviews(next.reviews);
+    setScreen(next.screen);
+  };
+
+  const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
+  const plan = useMemo(() => (project ? planFor(project.mode, haveKeys(project), sizes[sizeIndex].size) : null), [project, sizes, sizeIndex]);
+
   const banner = storeError && (
     <p class="banner" role="alert">
       {storeError}
@@ -48,15 +96,6 @@ export function App() {
       </button>
     </p>
   );
-
-  const keep = async (p: Project) => {
-    setProject(p);
-    setProjects((list) => [p, ...list.filter((x) => x.id !== p.id)].sort(byUpdated));
-    if (store && !(await persist(store, p))) setStoreError('작업을 저장하지 못했어요. 저장 공간이 부족할 수 있어요. 작업 목록에서 파일로 내보내 두세요.');
-  };
-
-  const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
-  const plan = useMemo(() => (project ? planFor(project.mode, haveKeys(project), sizes[sizeIndex].size) : null), [project, sizes, sizeIndex]);
 
   if (screen === 'loading') return <main aria-busy="true" />;
 
@@ -68,37 +107,80 @@ export function App() {
           projects={projects}
           stored={store !== null}
           onCreate={async (name, mode) => {
-            await keep(newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() }));
-            setSizeIndex(0);
-            setScreen('plan');
+            const p = newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() });
+            await keep(p);
+            open(p);
           }}
-          onOpen={(p) => {
-            setProject(p);
-            setSizeIndex(0);
-            setScreen('plan');
-          }}
+          onOpen={open}
           onImport={(p) => keep(importAs(p, new Set(projects.map((x) => x.id)), crypto.randomUUID()))}
           onDelete={async (p) => {
             const result = await removeFrom(store, projects, p.id);
             setProjects(result.projects);
-            if (!result.ok) setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+            if (result.ok) store?.removeDraft(p.id).catch(() => {});
+            else setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
           }}
         />
       </main>
     );
   }
 
+  const active = round ?? plan;
+  const toPlan = () => {
+    setQuitting(false);
+    setRound(null);
+    setScreen('plan');
+  };
+  const quitBar = (title: preact.ComponentChildren) => (
+    <>
+      <TopBar title={title} back={{ label: '그만두기', close: true, onClick: () => setQuitting(true) }} />
+      {quitting && (
+        <div class="card confirm" role="alertdialog" aria-label="그만두기 확인">
+          <p>그만두면 이번에 쓴 글씨가 사라져요.</p>
+          <div class="row">
+            <button type="button" class="btn-primary" onClick={() => setQuitting(false)}>
+              계속 쓰기
+            </button>
+            <button
+              type="button"
+              class="btn-danger"
+              onClick={() => {
+                dropDraft(project);
+                toPlan();
+              }}
+            >
+              그만두기
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
   if (screen === 'write') {
     return (
       <main>
         {banner}
-        <TopBar title="화면에 쓰기" back={{ label: '쓸 내용으로', onClick: () => setScreen('plan') }} />
-        <Steps now={STEP.write} />
+        {quitBar(
+          <span class="num">
+            {index + 1} / {cells.length}
+          </span>,
+        )}
+        <Bar now={((index + 1) / cells.length) * 100} label={`${cells.length}칸 중 ${index + 1}번째`} />
         <WriteScreen
           cells={cells}
-          onChange={setCells}
+          round={active}
+          index={index}
+          onIndex={(i) => {
+            setIndex(i);
+            stash('write', cells, i);
+          }}
+          onChange={(c) => {
+            setCells(c);
+            stash('write', c, index);
+          }}
           onDone={() => {
-            setReviews(cells.map(reviewCell).filter((r): r is Review => r !== null));
+            stash('review', cells, index);
+            setReviews(reviewsOf(cells));
             setScreen('review');
           }}
         />
@@ -110,11 +192,12 @@ export function App() {
     return (
       <main>
         {banner}
-        <TopBar title="종이에 쓰기" back={{ label: '쓸 내용으로', onClick: () => setScreen('plan') }} />
+        {quitBar('종이에 쓰기')}
         <Steps now={STEP.paper} />
         <PaperScreen
-          round={plan}
+          round={active}
           onDone={(r) => {
+            stash('review', cellsFromReviews(r), 0);
             setReviews(r);
             setScreen('review');
           }}
@@ -127,19 +210,24 @@ export function App() {
     return (
       <main>
         {banner}
-        <TopBar back={{ label: source === 'paper' ? '사진 다시 올리기' : '다시 쓰기', onClick: () => setScreen(source) }} />
+        {quitBar('확인하기')}
         <Steps now={STEP.review} />
         <ReviewScreen
           reviews={reviews}
           onChange={setReviews}
           nextLabel="오늘 쓴 글씨 저장하기"
           onNext={async () => {
-            const result = saveRound(project, plan, reviews, new Date().toISOString());
+            const result = saveRound(project, active, reviews, new Date().toISOString());
             await keep(result.project);
+            dropDraft(project);
+            setRound(null);
             setSaved({ before: result.before, after: result.after });
             setScreen('saved');
           }}
         />
+        <button type="button" class="btn-link" onClick={() => setScreen(source)}>
+          {source === 'paper' ? '사진 다시 올리기' : '다시 쓰기'}
+        </button>
       </main>
     );
   }
@@ -153,10 +241,7 @@ export function App() {
           before={saved.before}
           after={saved.after}
           onFont={() => setScreen('font')}
-          onNext={() => {
-            setSizeIndex(0);
-            setScreen('plan');
-          }}
+          onNext={() => open(project)}
           onHome={() => setScreen('home')}
         />
       </main>
@@ -179,9 +264,25 @@ export function App() {
     );
   }
 
+  const written = draft ? draft.cells.filter((c) => c.bitmap).length : 0;
   return (
     <main>
       {banner}
+      {draft && (
+        <div class="card confirm" role="status">
+          <p>
+            <strong>쓰던 {draft.roundNo}회차가 있어요.</strong> {draft.cells.length}칸 중 {written}칸을 썼어요.
+          </p>
+          <div class="row">
+            <button type="button" class="btn-primary" onClick={() => resume(draft)}>
+              이어 쓰기
+            </button>
+            <button type="button" onClick={() => dropDraft(project)}>
+              지우고 새로 쓰기
+            </button>
+          </div>
+        </div>
+      )}
       <PlanScreen
         project={project}
         plan={plan}
@@ -190,7 +291,12 @@ export function App() {
         way={source}
         onWay={setSource}
         onStart={() => {
-          if (source === 'write') setCells(cellsFromRound(plan));
+          if (draft) dropDraft(project);
+          setRound({ sentences: [...plan.sentences], chars: [...plan.chars] });
+          if (source === 'write') {
+            setCells(cellsFromRound(plan));
+            setIndex(0);
+          }
           setScreen(source);
         }}
         onFont={() => setScreen('font')}

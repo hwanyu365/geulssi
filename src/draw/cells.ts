@@ -7,6 +7,8 @@ export type Stroke = Point[];
 export interface Cell {
   syllable: string;
   strokes: Stroke[];
+  /** 쓰던 회차에서 되살린 글씨. 획 좌표는 보관하지 않아 비트맵으로만 남는다. */
+  bitmap?: Uint8Array;
 }
 
 export function cellsFromRound(round: { sentences: readonly string[]; chars: readonly string[] }): Cell[] {
@@ -19,4 +21,4 @@ export const addStroke = (cell: Cell, stroke: Stroke): Cell => ({ ...cell, strok
 
 export const undoStroke = (cell: Cell): Cell => ({ ...cell, strokes: cell.strokes.slice(0, -1) });
 
-export const clearCell = (cell: Cell): Cell => ({ ...cell, strokes: [] });
+export const clearCell = (cell: Cell): Cell => ({ syllable: cell.syllable, strokes: [] });

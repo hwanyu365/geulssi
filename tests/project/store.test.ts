@@ -28,6 +28,9 @@ describe('작업 저장소', () => {
       get: async () => p,
       put: async () => { throw new DOMException('full', 'QuotaExceededError'); },
       remove: async () => { throw new Error('closed'); },
+      getDraft: async () => undefined,
+      putDraft: async () => {},
+      removeDraft: async () => {},
     };
     expect(await persist(failing, p)).toBe(false);
     expect(await removeFrom(failing, [p], p.id)).toEqual({ ok: false, projects: [p] });
@@ -36,5 +39,33 @@ describe('작업 저장소', () => {
     expect(await persist(store, p)).toBe(true);
     expect(await removeFrom(store, [p], p.id)).toEqual({ ok: true, projects: [] });
     expect(await persist(null, p)).toBe(false);
+  });
+});
+
+describe('쓰던 회차 저장소', () => {
+  it('TC#78 쓰던 회차를 넣고 꺼내고 지우며, 이전 버전 저장소의 작업이 남는다', async () => {
+    const factory = new IDBFactory();
+    const old = factory.open('geulssi', 1);
+    old.onupgradeneeded = () => old.result.createObjectStore('projects', { keyPath: 'id' });
+    await new Promise<void>((resolve) => {
+      old.onsuccess = () => {
+        const p = newProject({ id: 'a', name: '하나', mode: 'normal', now: '2026-11-29T10:00:00.000Z' });
+        const tx = old.result.transaction('projects', 'readwrite');
+        tx.objectStore('projects').put(p);
+        tx.oncomplete = () => {
+          old.result.close();
+          resolve();
+        };
+      };
+    });
+
+    const store = (await openStore(factory))!;
+    expect((await store.list()).map((p) => p.id)).toEqual(['a']);
+    expect(await store.getDraft('a')).toBeUndefined();
+    const draft = { projectId: 'a', roundNo: 1, source: 'write' as const, stage: 'write' as const, index: 0, round: { sentences: [], chars: ['가'] }, cells: [{ syllable: '가', bitmap: null }], savedAt: '2026-11-29T10:30:00.000Z' };
+    await store.putDraft(draft);
+    expect(await store.getDraft('a')).toEqual(draft);
+    await store.removeDraft('a');
+    expect(await store.getDraft('a')).toBeUndefined();
   });
 });

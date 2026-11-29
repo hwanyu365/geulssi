@@ -84,6 +84,10 @@ export function isValid(syllable: string, roles: readonly Role[]): boolean {
 }
 
 export function reviewCell(cell: Cell): Review | null {
+  if (cell.bitmap) {
+    const drawn = rasterize(cell.strokes);
+    return reviewBitmap(cell.syllable, cell.bitmap.map((v, i) => v | drawn[i]));
+  }
   if (!cell.strokes.length) return null;
   const roles = autoRoles(cell.syllable, cell.strokes);
   return { syllable: cell.syllable, strokes: cell.strokes, roles, needsCheck: !isValid(cell.syllable, roles), discarded: false };

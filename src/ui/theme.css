@@ -349,3 +349,36 @@ legend { padding: 0; font-weight: 700; margin-bottom: var(--space-2); }
 
 /* 쓰기 칸은 다크 모드에서도 흰 종이다 */
 .paper-surface { background: var(--paper); }
+
+/* 화면에 쓰기 */
+.write { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.write-context { font-size: var(--fs-body); text-align: center; min-height: 1.65em; }
+.write-context mark { background: transparent; color: var(--text); font-weight: 800; border-bottom: 2px solid var(--primary); }
+.write-target { font-size: 56px; font-weight: 700; line-height: 1; }
+.write-cell {
+  width: min(100%, 480px);
+  aspect-ratio: 1;
+  max-width: 100%;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--primary);
+  touch-action: none;
+}
+.write-tools { display: flex; gap: var(--space-2); width: min(100%, 480px); }
+.write-tools > button:not(.btn-square) { flex: 1; }
+.btn-square { width: var(--control-h); padding: 0; flex: none; }
+.toast { min-height: 1.65em; font-size: var(--fs-small); color: var(--text-muted); text-align: center; }
+.progress { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.progress-label { font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* 종이에 쓰기 */
+.paper-steps { margin: 0; padding: var(--space-4); list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
+.paper-steps li { display: flex; gap: var(--space-3); align-items: flex-start; }
+.paper-step-no { width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary); font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-2); }
+.page { border-radius: var(--radius-md); border: 1.5px dashed var(--border); padding: var(--space-3); display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); }
+.page.done { border: 1.5px solid var(--success); }
+.page strong { font-size: var(--fs-body); }
+.page.done span { color: var(--success); font-weight: 600; }
+
+.confirm { display: flex; flex-direction: column; gap: var(--space-3); }
+.confirm .row button { flex: 1; }
