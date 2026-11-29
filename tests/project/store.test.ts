@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../src/project/project';
-import { openStore, persist, removeFrom, type ProjectStore } from '../../src/project/store';
+import { OPEN_WAIT_MS, openStore, persist, removeFrom, type ProjectStore } from '../../src/project/store';
 
 describe('작업 저장소', () => {
   it('TC#27 저장소를 열 수 없으면 null, 열 수 있으면 저장·목록·지우기가 동작한다', async () => {
@@ -113,5 +113,26 @@ describe('다른 탭이 쥔 저장소', () => {
     await expect(store.list()).rejects.toBeTruthy();
     await expect(store.getDraft('b')).rejects.toBeTruthy();
     expect(await removeFrom(store, [p], p.id)).toEqual({ ok: false, projects: [p] });
+  });
+});
+
+describe('오래 걸리는 저장소 열기', () => {
+  it('TC#96 앞선 열기가 막혀 줄을 선 열기도 시간 안에 끝나지 않으면 기다림을 알리고, 그 안에 열리면 알리지 않는다', async () => {
+    expect(OPEN_WAIT_MS).toBe(1500);
+    const factory = new IDBFactory();
+    const old = await openV1(factory);
+    void openStore(factory);
+    let waited = 0;
+    const queued = openStore(factory, { onBlocked: () => waited++, waitMs: 30 });
+    expect(await settle(queued)).toBe('pending');
+    expect(waited).toBe(1);
+    old.close();
+    expect(await queued).not.toBeNull();
+    expect(waited).toBe(1);
+
+    let quick = 0;
+    await openStore(new IDBFactory(), { onBlocked: () => quick++, waitMs: 30 });
+    await new Promise((r) => setTimeout(r, 60));
+    expect(quick).toBe(0);
   });
 });

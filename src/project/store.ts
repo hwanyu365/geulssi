@@ -40,9 +40,12 @@ export async function removeFrom(store: ProjectStore | null, projects: Project[]
   }
 }
 
+export const OPEN_WAIT_MS = 1500;
+
 export interface StoreEvents {
   onBlocked?: () => void;
   onClosed?: () => void;
+  waitMs?: number;
 }
 
 export async function openStore(factory: IDBFactory | undefined, events: StoreEvents = {}): Promise<ProjectStore | null> {
@@ -55,8 +58,20 @@ export async function openStore(factory: IDBFactory | undefined, events: StoreEv
       if (!names.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' });
       if (!names.contains(DRAFTS)) req.result.createObjectStore(DRAFTS, { keyPath: 'projectId' });
     };
-    req.onblocked = () => events.onBlocked?.();
-    db = await done(req);
+    let told = false;
+    const tell = () => {
+      if (told) return;
+      told = true;
+      events.onBlocked?.();
+    };
+    req.onblocked = tell;
+    // 앞선 버전 올림이 막혀 줄을 선 요청에는 blocked 이벤트가 오지 않는다.
+    const timer = setTimeout(tell, events.waitMs ?? OPEN_WAIT_MS);
+    try {
+      db = await done(req);
+    } finally {
+      clearTimeout(timer);
+    }
   } catch {
     return null;
   }
