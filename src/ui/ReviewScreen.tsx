@@ -3,6 +3,7 @@ import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { canProceed, collectPieces, discard, setRole, type Piece, type Review, type Role } from '../jamo/split';
 import { isAscii } from '../latin/ascii';
 import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME, undoable } from '../review/flow';
+import { IconBack } from './parts';
 import { hexRgb, useCanvasColors } from './skin';
 
 const ROLE_VAR: Record<Role, string> = { cho: 'var(--jamo-cho)', jung: 'var(--jamo-jung)', jong: 'var(--jamo-jong)' };
@@ -108,7 +109,7 @@ function ReviewCard(props: { review: Review; brush: Role; onBrush: (r: Role) => 
   const parts = jamoParts(review.syllable);
   const status = statusText(review);
   return (
-    <section class="card check">
+    <section class="check">
       <div class="check-head">
         <span class="check-syllable">{review.syllable}</span>
         {parts.length > 0 && <span class="muted">=</span>}
@@ -159,10 +160,50 @@ function PieceThumb(props: { piece: Piece; onOpen: () => void }) {
   );
 }
 
-export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Review[]) => void; onNext: () => void; nextLabel: string }) {
-  const { reviews, onChange } = props;
+function Pieces(props: { reviews: Review[]; onOpen: (i: number) => void }) {
+  const pieces = [...collectPieces(props.reviews).values()];
+  const groups = new Map<string, Piece[]>();
+  for (const p of pieces) groups.set(groupName(p.key), [...(groups.get(groupName(p.key)) ?? []), p]);
+  const [open] = useState(() => globalThis.matchMedia?.('(min-width: 1024px)').matches ?? false);
+  if (!pieces.length) return null;
+  return (
+    <details class="pieces" open={open}>
+      <summary>모은 글씨 조각 {pieces.length}</summary>
+      <p class="caption">조각을 누르면 그 칸을 다시 열어 고쳐요</p>
+      {[...groups.entries()].map(([name, list]) => (
+        <div key={name} class="piece-group">
+          <span class="piece-name">{name}</span>
+          <div class="piece-grid">
+            {list.map((p) => (
+              <PieceThumb
+                key={p.key}
+                piece={p}
+                onOpen={() => {
+                  const i = pieceSource(props.reviews, p);
+                  if (i >= 0) props.onOpen(i);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </details>
+  );
+}
+
+function listStatus(r: Review): { text: string; tone: 'ok' | 'need' } {
+  if (r.discarded) return { text: '버린 칸', tone: 'ok' };
+  const s = checkStatus(r);
+  if (s.kind === 'ok') return { text: '맞아요', tone: 'ok' };
+  if (s.kind === 'extra') return { text: '받침이 남아요', tone: 'need' };
+  return { text: s.role === 'jong' ? '받침이 없어요' : `${ROLE_NAME[s.role]}이 없어요`, tone: 'need' };
+}
+
+export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Review[]) => void; onNext: () => void; nextLabel: string; onProgress?: (text: string) => void; back?: { label: string; onClick: () => void } }) {
+  const { reviews, onChange, onProgress } = props;
   const [queue] = useState(() => buildQueue(props.reviews));
   const [pos, setPos] = useState(0);
+  const [reached, setReached] = useState(0);
   const [brush, setBrush] = useState<Role>('cho');
   const [open, setOpen] = useState<number | null>(null);
   const [undo, setUndo] = useState<{ index: number; before: Review } | null>(null);
@@ -173,115 +214,114 @@ export function ReviewScreen(props: { reviews: Review[]; onChange: (reviews: Rev
     return () => clearTimeout(t);
   }, [undo]);
 
-  const pieces = [...collectPieces(reviews).values()];
-  const groups = new Map<string, Piece[]>();
-  for (const p of pieces) groups.set(groupName(p.key), [...(groups.get(groupName(p.key)) ?? []), p]);
+  const checking = pos < queue.length;
+  useEffect(() => {
+    onProgress?.(queue.length ? `${Math.min(pos + 1, queue.length)} / ${queue.length} 칸 확인` : '');
+  }, [pos, queue.length]);
 
+  const pieceCount = collectPieces(reviews).size;
   const put = (index: number, r: Review) => onChange(reviews.map((x, i) => (i === index ? r : x)));
   const throwAway = (index: number) => {
     setUndo({ index, before: reviews[index] });
     put(index, discard(reviews[index]));
   };
+  const go = (p: number) => {
+    setOpen(null);
+    setPos(p);
+    setReached((r) => Math.max(r, p));
+  };
 
-  const checking = pos < queue.length;
   const current = checking ? queue[pos] : null;
   const editing = open ?? current;
 
   return (
-    <>
-      {checking && (
-        <div class="row">
-          <h1 class="num" style={{ fontSize: 'var(--fs-title-sm)' }}>
-            확인할 칸 {pos + 1} / {queue.length}
-          </h1>
-        </div>
-      )}
-      {checking && <p class="small muted">자동으로 나누지 못한 칸이에요. 역할을 고르고 그 역할의 획을 눌러 칠해 주세요.</p>}
-
-      {!checking && open === null && (
-        <section class="stack-sm" style={{ paddingTop: '8px' }}>
-          <h1>{queue.length ? '확인 끝!' : '확인할 칸이 없어요'}</h1>
-          <p class="muted">글씨 조각 {pieces.length}개를 모았어요.</p>
-        </section>
-      )}
-
-      {open !== null && (
-        <div class="row">
-          <h2>조각이 나온 칸 고치기</h2>
-          <span class="spacer" />
-          <button type="button" class="btn-link" onClick={() => setOpen(null)}>
-            닫기
-          </button>
-        </div>
+    <div class="check-layout">
+      {queue.length > 0 && (
+        <nav class="check-list" aria-label="확인할 칸">
+          <span class="caption">앱이 나누다 헷갈린 칸</span>
+          {queue.map((ri, qi) => {
+            const st = listStatus(reviews[ri]);
+            return (
+              <button key={ri} type="button" class="check-item" aria-current={qi === pos && open === null ? 'step' : undefined} disabled={qi > reached} onClick={() => go(qi)}>
+                <span class="check-item-ch">{reviews[ri].syllable}</span>
+                <span class="caption">{st.text}</span>
+                <i class={`dot-${st.tone}`} />
+              </button>
+            );
+          })}
+        </nav>
       )}
 
-      {editing !== null && (
-        <ReviewCard review={reviews[editing]} brush={brush} onBrush={setBrush} onChange={(r) => put(editing, restore(r))} onDiscard={() => throwAway(editing)} />
-      )}
-
-      {undo && undoable(reviews[undo.index]) && (
-        <p class="banner" role="status">
-          버렸어요.
-          <span class="spacer" />
-          <button
-            type="button"
-            onClick={() => {
-              put(undo.index, undo.before);
-              setUndo(null);
-            }}
-          >
-            되돌리기
-          </button>
-        </p>
-      )}
-
-      {!checking && pieces.length > 0 && (
-        <details class="card pieces">
-          <summary>모은 글씨 조각 보기 · 누르면 그 칸을 고칠 수 있어요</summary>
-          {[...groups.entries()].map(([name, list]) => (
-            <div key={name} class="piece-group">
-              <span class="piece-name">{name}</span>
-              <div class="chips">
-                {list.map((p) => (
-                  <PieceThumb
-                    key={p.key}
-                    piece={p}
-                    onOpen={() => {
-                      const i = pieceSource(reviews, p);
-                      if (i >= 0) setOpen(i);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </details>
-      )}
-
-      <div class="actions">
-        {checking ? (
-          <div class="row" style={{ flexWrap: 'nowrap' }}>
-            <button type="button" onClick={() => setPos(pos - 1)} disabled={pos === 0}>
-              이전 칸
+      <section class="check-main">
+        {checking && open === null && <p class="caption">자동으로 나누지 못한 칸이에요. 역할을 고르고 그 역할의 획을 눌러 칠해 주세요.</p>}
+        {!checking && open === null && (
+          <div class="check-done">
+            <h1 class="display">{queue.length ? '확인 끝!' : '확인할 칸이 없어요'}</h1>
+            <p class="lead">글씨 조각 {pieceCount}개를 모았어요.</p>
+          </div>
+        )}
+        {open !== null && (
+          <div class="row">
+            <h2>조각이 나온 칸 고치기</h2>
+            <span class="spacer" />
+            <button type="button" class="btn-link" onClick={() => setOpen(null)}>
+              닫기
             </button>
-            <button type="button" class="btn-primary" style={{ flex: 1 }} onClick={() => setPos(pos + 1)} disabled={!canAdvance(reviews[current!])}>
+          </div>
+        )}
+        {editing !== null && (
+          <ReviewCard review={reviews[editing]} brush={brush} onBrush={setBrush} onChange={(r) => put(editing, restore(r))} onDiscard={() => throwAway(editing)} />
+        )}
+        {undo && undoable(reviews[undo.index]) && (
+          <p class="banner" role="status">
+            버렸어요.
+            <span class="spacer" />
+            <button
+              type="button"
+              onClick={() => {
+                put(undo.index, undo.before);
+                setUndo(null);
+              }}
+            >
+              되돌리기
+            </button>
+          </p>
+        )}
+      </section>
+
+      <aside class="check-side">
+        <Pieces reviews={reviews} onOpen={setOpen} />
+        <span class="spacer" />
+        {checking ? (
+          <div class="check-nav">
+            <button type="button" class="btn-round" aria-label="이전 칸" onClick={() => go(pos - 1)} disabled={pos === 0}>
+              <IconBack />
+            </button>
+            <button type="button" class="btn-primary btn-go" onClick={() => go(pos + 1)} disabled={!canAdvance(reviews[current!])}>
               {pos === queue.length - 1 ? '확인 끝내기' : '다음 칸'}
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         ) : (
-          <>
+          <div class="stack-sm">
             {!canProceed(reviews) && <p class="small muted">확인할 칸이 남았어요.</p>}
-            <button type="button" class="btn-primary" onClick={props.onNext} disabled={!canProceed(reviews) || !pieces.length}>
+            <button type="button" class="btn-primary btn-go" onClick={props.onNext} disabled={!canProceed(reviews) || !pieceCount}>
               {props.nextLabel}
+              <span aria-hidden="true">→</span>
             </button>
             {queue.length > 0 && (
-              <button type="button" class="btn-link" onClick={() => setPos(queue.length - 1)}>
+              <button type="button" class="btn-link" onClick={() => go(queue.length - 1)}>
                 확인한 칸 다시 보기
               </button>
             )}
-          </>
+          </div>
         )}
-      </div>
-    </>
+        {props.back && (
+          <button type="button" class="btn-link" onClick={props.back.onClick}>
+            {props.back.label}
+          </button>
+        )}
+      </aside>
+    </div>
   );
 }
