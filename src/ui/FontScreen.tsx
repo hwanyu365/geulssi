@@ -29,6 +29,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
   const empty = summary.own + summary.borrowed + summary.ascii === 0;
 
   const build = (adjust: Adjust = props.adjust, next: Info = info) => {
+    if (empty) return;
     release(res.current);
     const meta: FontMeta = { name: next.name, author: next.author, round: props.round, year: new Date().getFullYear(), ofl: next.ofl };
     const family = `geulssi-preview-${Date.now()}`;
@@ -64,7 +65,7 @@ export function FontScreen(props: { pieces: Map<string, Piece>; round: number; d
   };
 
   useEffect(() => {
-    if (!empty) build();
+    build();
     return () => release(res.current);
   }, []);
 
