@@ -81,7 +81,7 @@ export function parseDraft(v: unknown): Draft | null {
   const { projectId, roundNo, source, stage, index, round, cells, savedAt } = v;
   if (typeof projectId !== 'string' || !isCount(roundNo) || !isCount(index) || typeof savedAt !== 'string') return null;
   if ((source !== 'write' && source !== 'paper') || (stage !== 'write' && stage !== 'review')) return null;
-  if (!isObject(round) || !isStrings(round.sentences) || !isStrings(round.chars) || !Array.isArray(cells)) return null;
+  if (!isObject(round) || !isStrings(round.sentences) || !isStrings(round.chars) || !Array.isArray(cells) || !cells.length) return null;
   const out: Draft['cells'] = [];
   for (const c of cells) {
     if (!isObject(c) || typeof c.syllable !== 'string' || (c.bitmap !== null && !isBitmap(c.bitmap))) return null;

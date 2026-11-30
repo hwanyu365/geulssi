@@ -9,7 +9,7 @@ const ROUND = { sentences: ['가나'], chars: ['다'] };
 const STROKES = [[[40, 128], [216, 128]]] as Cell['strokes'];
 
 describe('쓰던 회차 보관', () => {
-  it('TC#76 보관했다 꺼내면 같고 획 좌표가 없으며 모양이 다르면 버린다', () => {
+  it('TC#76 보관했다 꺼내면 같고 획 좌표가 없으며 모양이 다르거나 칸이 없으면 버린다', () => {
     const cells: Cell[] = [
       { syllable: '가', strokes: STROKES },
       { syllable: '나', strokes: [] },
@@ -28,7 +28,7 @@ describe('쓰던 회차 보관', () => {
     expect(restored[1]).toEqual({ syllable: '나', strokes: [] });
     expect(restored[2].bitmap).toEqual(rasterize(STROKES));
 
-    for (const bad of [null, {}, { ...d, stage: 'x' }, { ...d, cells: [{ syllable: '가', bitmap: 'short' }] }, { ...d, index: -1 }, { ...d, round: { sentences: 'x' } }]) {
+    for (const bad of [null, {}, { ...d, stage: 'x' }, { ...d, cells: [{ syllable: '가', bitmap: 'short' }] }, { ...d, index: -1 }, { ...d, round: { sentences: 'x' } }, { ...d, cells: [] }]) {
       expect(parseDraft(JSON.parse(JSON.stringify(bad)))).toBeNull();
     }
   });
