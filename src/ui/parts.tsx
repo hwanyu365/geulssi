@@ -15,21 +15,6 @@ export const IconContrast = () => icon(<><circle cx="12" cy="12" r="8" /><path d
 export const IconUpload = () => icon(<path d="M12 16V4M7 9l5-5 5 5M5 20h14" />, 18);
 export const IconLock = () => icon(<><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>, 20);
 
-export function TopBar(props: { title?: ComponentChildren; back?: { label: string; onClick: () => void; close?: boolean }; children?: ComponentChildren }) {
-  return (
-    <header class="topbar">
-      {props.back && (
-        <button type="button" class="btn-icon" aria-label={props.back.label} onClick={props.back.onClick}>
-          {props.back.close ? <IconClose /> : <IconBack />}
-        </button>
-      )}
-      {props.title && <span class="topbar-title">{props.title}</span>}
-      <span class="spacer" />
-      {props.children}
-    </header>
-  );
-}
-
 export function Steps(props: { now: number }) {
   return (
     <ol class="steps" aria-label={`${props.now}단계: ${STEP_NAMES[props.now - 1]}`}>

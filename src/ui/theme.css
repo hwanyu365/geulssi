@@ -261,16 +261,6 @@ main {
   .app-logo { margin-right: 0; justify-self: start; }
 }
 
-.topbar {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-inline: calc(-1 * var(--space-2));
-}
-.topbar-title { font-size: 17px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-
 /* 버튼 */
 button, .btn {
   min-height: var(--control-h);
@@ -551,24 +541,59 @@ legend { padding: 0; font-weight: 700; margin-bottom: var(--space-2); }
 .piece canvas { width: 100%; height: 100%; display: block; }
 
 /* 폰트 받기 */
-.preview { font-size: 40px; line-height: 1.35; padding: var(--space-3); border-radius: var(--radius-md); color: var(--ink); overflow-wrap: anywhere; min-height: 120px; }
-.preview .glyph-borrowed { text-decoration: underline dotted var(--jamo-cho); text-underline-offset: 6px; }
-.preview .glyph-missing { color: var(--text-muted); font-family: var(--font-ui); }
-.building { min-height: 120px; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); color: var(--text-muted); }
+.font-layout { display: grid; gap: var(--space-5); padding-block: var(--space-4) var(--space-6); }
+.font-main { display: flex; flex-direction: column; min-width: 0; }
+.font-head { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--hairline); }
+.font-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--text-muted); }
+.font-name { margin: 0; font-size: clamp(72px, 13vw, 200px); font-weight: 400; line-height: 1; color: var(--ink); overflow-wrap: anywhere; }
+.font-name.pending { color: var(--text-disabled); font-weight: 600; letter-spacing: -0.04em; }
+.font-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); padding-block: var(--space-3); border-bottom: 1px solid var(--hairline); }
+.font-text { flex: 1 1 280px; display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.font-text > span { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.font-text input { flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--text); border-radius: 0; background: transparent; }
+.size-pick { display: flex; border: 1px solid var(--hairline); border-radius: var(--radius-pill); overflow: hidden; }
+.size-pick button { min-height: var(--touch); min-width: 52px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-family: var(--font-mono); font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.size-pick button[aria-pressed="true"] { background: var(--primary); color: var(--primary-contrast); }
+.font-lines { display: flex; flex-direction: column; gap: var(--space-3); }
+.font-line { display: grid; gap: var(--space-2); padding-block: var(--space-4); border-bottom: 1px solid var(--hairline); min-width: 0; }
+.font-size { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.preview { margin: 0; line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
+.preview .glyph-borrowed { text-decoration: underline dotted var(--jamo-cho); text-underline-offset: 0.12em; }
+.preview .glyph-missing { color: var(--text-disabled); font-family: var(--font-ui); }
+.building { min-height: 160px; display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); color: var(--text-muted); }
 .bar-busy > span { width: 40%; animation: busy 1.2s ease-in-out infinite alternate; }
 @keyframes busy { from { left: 0; } to { left: 60%; } }
 @media (prefers-reduced-motion: reduce) { .bar-busy > span { animation: none; width: 100%; opacity: 0.4; } }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); text-align: center; }
-.stat { background: var(--surface); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px; }
-.stat strong { font-size: 18px; font-weight: 800; }
-.download { min-height: 56px; flex-direction: column; gap: 0; }
-.download small { font-size: 12px; font-weight: 500; opacity: 0.85; }
-.folds { padding: 0; overflow: hidden; }
-.fold + .fold { border-top: 1px solid var(--hairline); }
-.fold > summary { min-height: 52px; padding: 0 var(--space-4); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); cursor: pointer; font-weight: 600; list-style: none; }
+.font-note { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-small); }
+.font-note::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--accent); flex: none; }
+.font-side { display: flex; flex-direction: column; min-width: 0; }
+.font-get { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-5); }
+.font-get small { font-family: var(--font-mono); font-size: 12px; font-weight: 400; opacity: 0.8; }
+.btn-file { justify-content: space-between; padding: 0 22px; }
+.fold { border-top: 1px solid var(--hairline); }
+.fold > summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); cursor: pointer; font-weight: 600; list-style: none; }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > :not(summary) { padding: 0 var(--space-4) var(--space-4); }
-.install { display: flex; flex-direction: column; gap: var(--space-2); }
+.fold > summary::after { content: "+"; font-weight: 400; color: var(--text-muted); }
+.fold[open] > summary::after { content: "−"; }
+.fold > summary .caption { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fold > :not(summary) { padding-bottom: var(--space-5); }
+
+/* 설치 안내 */
+.install { display: flex; flex-direction: column; gap: var(--space-4); }
+.install p { margin: 0; }
+.os-pick { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.os-pick legend { width: 100%; font-size: var(--fs-small); font-weight: 500; color: var(--text-muted); }
+.os-pick label { min-height: var(--touch); padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--hairline); border-radius: var(--radius-pill); cursor: pointer; font-size: var(--fs-small); }
+.os-pick label:has(input:checked) { background: var(--primary); border-color: var(--primary); color: var(--primary-contrast); }
+.os-pick label:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.os-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.install-steps { display: grid; gap: var(--space-5); }
+.install-steps h4 { margin: 0 0 var(--space-2); font-size: var(--fs-small); font-weight: 500; color: var(--text-muted); }
+.install-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: var(--space-2); }
+.install-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-2); line-height: 1.5; }
+.install-steps li::before { content: counter(step, decimal-leading-zero); font-family: var(--font-mono); font-size: 12px; line-height: 2; color: var(--text-muted); }
+.install-check { display: flex; align-items: center; gap: var(--space-3); }
+.install-page { display: flex; flex-direction: column; gap: var(--space-5); padding-block: var(--space-6); max-width: 880px; }
 
 /* 공통: 숨김 입력·글자 단계 */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -723,4 +748,13 @@ main.wide { max-width: var(--wide-w); }
   .saved-main { grid-column: span 7; }
   .saved-actions { grid-column: 9 / span 4; padding-top: 44px; }
   .written { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .font-layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 0; padding-block: 0; min-height: calc(100vh - var(--header-h) - var(--space-2)); }
+  .font-main { padding: 48px 48px 40px 0; }
+  .font-side { padding: 40px 0 40px 32px; border-left: 1px solid var(--hairline); }
+  .font-line { grid-template-columns: 56px minmax(0, 1fr); align-items: baseline; gap: var(--space-4); }
+  .install-page { padding-block: 64px; }
+  .install-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
 }

@@ -9,7 +9,7 @@ document.body.append(host);
 afterEach(() => act(() => render(null, host)));
 
 const show = (over: Partial<Parameters<typeof AppHeader>[0]> = {}) => {
-  const props = { current: 'home' as const, canFont: true, theme: 'system' as const, onHome: vi.fn(), onFont: vi.fn(), onTheme: vi.fn(), ...over };
+  const props = { current: 'home' as const, canFont: true, theme: 'system' as const, onHome: vi.fn(), onFont: vi.fn(), onInstall: vi.fn(), onTheme: vi.fn(), ...over };
   act(() => render(<AppHeader {...props} />, host));
   return props;
 };
@@ -18,7 +18,7 @@ describe('상단 바', () => {
   it('TC#113 로고·메뉴·화면 메뉴가 있고 지금 메뉴가 표시된다', () => {
     const p = show();
     const nav = host.querySelector('nav[aria-label="메뉴"]')!;
-    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['작업', '폰트 받기']);
+    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['작업', '폰트 받기', '설치 방법']);
     expect(nav.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('작업');
     act(() => (host.querySelector('button[aria-label="작업 목록으로"]') as HTMLButtonElement).click());
     expect(p.onHome).toHaveBeenCalledTimes(1);
@@ -32,6 +32,16 @@ describe('상단 바', () => {
     const font = [...nav.querySelectorAll('button')][1] as HTMLButtonElement;
     expect(font.disabled).toBe(true);
     expect(font.getAttribute('title')).toBe('한 회차를 먼저 써 주세요');
+  });
+
+  it('TC#128 설치 방법은 회차가 없어도 눌리고 지금 메뉴로 표시된다', () => {
+    const p = show({ canFont: false, current: 'install' });
+    const nav = host.querySelector('nav[aria-label="메뉴"]')!;
+    const install = [...nav.querySelectorAll('button')][2] as HTMLButtonElement;
+    expect(install.disabled).toBe(false);
+    expect(install.getAttribute('aria-current')).toBe('page');
+    act(() => install.click());
+    expect(p.onInstall).toHaveBeenCalledTimes(1);
   });
 
   it('TC#113 화면 메뉴에서 고른 값이 알려진다', () => {
@@ -51,8 +61,9 @@ describe('상단 바', () => {
     const p = show({ canFont: false });
     const narrow = host.querySelector('details.app-narrow') as HTMLDetailsElement;
     const nav = narrow.querySelector('nav[aria-label="메뉴 (작은 화면)"]')!;
-    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['작업', '폰트 받기']);
+    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['작업', '폰트 받기', '설치 방법']);
     expect(narrow.textContent).toContain('한 회차를 먼저 써 주세요');
+    expect((nav.querySelectorAll('button')[2] as HTMLButtonElement).disabled).toBe(false);
     narrow.open = true;
     act(() => (nav.querySelector('button') as HTMLButtonElement).click());
     expect(p.onHome).toHaveBeenCalledTimes(1);
