@@ -42,22 +42,6 @@ export function Steps(props: { now: number }) {
   );
 }
 
-const C = 2 * Math.PI * 27;
-
-export function Ring(props: { now: number; next?: number; label: string }) {
-  const dash = (v: number) => `${(Math.max(0, Math.min(100, v)) / 100) * C} ${C}`;
-  return (
-    <svg class="ring" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label={props.label}>
-      <circle class="ring-track" cx="32" cy="32" r="27" fill="none" stroke-width="6" />
-      {props.next !== undefined && <circle class="ring-next" cx="32" cy="32" r="27" fill="none" stroke-width="6" stroke-dasharray={dash(props.next)} transform="rotate(-90 32 32)" />}
-      <circle class="ring-now" cx="32" cy="32" r="27" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray={dash(props.now)} transform="rotate(-90 32 32)" />
-      <text class="ring-text" x="32" y="37" text-anchor="middle" font-size="15">
-        {Math.round(props.now)}%
-      </text>
-    </svg>
-  );
-}
-
 export function Bar(props: { now: number; next?: number; goal?: number; label: string }) {
   return (
     <div class="bar" role="img" aria-label={props.label}>
@@ -77,5 +61,24 @@ export function ClosedBanner(props: { onReload: () => void }) {
         새로 고침
       </button>
     </p>
+  );
+}
+
+export function RoundBar(props: { exit: { label: string; close?: boolean; onClick: () => void }; name: string; round: number; step: number; count?: string }) {
+  return (
+    <header class="round-bar">
+      <div class="round-left">
+        <button type="button" class="btn-icon round-exit" aria-label={props.exit.label} onClick={props.exit.onClick}>
+          {props.exit.close ? <IconClose /> : <IconBack />}
+        </button>
+        <span class="round-name">{props.name}</span>
+        <span class="round-no">{props.round}회차</span>
+      </div>
+      <Steps now={props.step} />
+      <span class="round-now mono" aria-hidden="true">
+        {String(props.step).padStart(2, '0')} {STEP_NAMES[props.step - 1]}
+      </span>
+      {props.count && <span class="round-count">{props.count}</span>}
+    </header>
   );
 }

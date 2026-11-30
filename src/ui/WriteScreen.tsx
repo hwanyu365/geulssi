@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addStroke, clearCell, undoStroke, type Cell, type Point, type Stroke } from '../draw/cells';
-import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
+import { CELL_SIZE, rasterize, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
 import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
 import { IconBack } from './parts';
 import { hexRgb, useCanvasColors, type CanvasColors } from './skin';
-import { nextButton, writeContext } from './view';
+import { nextButton } from './view';
 
 function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.strokeStyle = color;
@@ -53,18 +53,46 @@ export function drawCell(canvas: HTMLCanvasElement, cell: Cell, color: CanvasCol
   }
 }
 
-function Context(props: { round: { sentences: readonly string[]; chars: readonly string[] }; index: number }) {
-  const ctx = writeContext(props.round, props.index);
-  if (ctx.kind === 'chars') return <p class="write-context muted">{ctx.label}</p>;
-  const chars = [...ctx.text];
+function CellThumb(props: { cell: Cell }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const colors = useCanvasColors(ref);
+  useEffect(() => {
+    if (!ref.current || !colors) return;
+    const ctx = ref.current.getContext('2d');
+    if (!ctx) return;
+    const ink = rasterize(props.cell.strokes);
+    const img = ctx.createImageData(CELL_SIZE, CELL_SIZE);
+    const rgb = [...hexRgb(colors.ink), 255];
+    ink.forEach((v, i) => (v || props.cell.bitmap?.[i]) && img.data.set(rgb, i * 4));
+    ctx.putImageData(img, 0, 0);
+  }, [props.cell, colors]);
+  return <canvas ref={ref} width={CELL_SIZE} height={CELL_SIZE} aria-hidden="true" />;
+}
+
+type CellState = 'done' | 'now' | 'todo';
+
+function Sheet(props: { title: string; cells: readonly Cell[]; from: number; index: number; kind: 'sentence' | 'extra'; onIndex: (i: number) => void }) {
+  const state = (c: Cell, i: number): CellState => (i === props.index ? 'now' : c.strokes.length || c.bitmap ? 'done' : 'todo');
+  const here = props.index >= props.from && props.index < props.from + props.cells.length;
   return (
-    <p class="write-context muted" aria-label={`문장: ${ctx.text}`}>
-      {chars.slice(0, ctx.at).join('')}
-      <mark>{chars[ctx.at]}</mark>
-      {chars.slice(ctx.at + 1).join('')}
-    </p>
+    <section class={`sheet${here ? ' has-now' : ''}`}>
+      <h2 class="field-label">{props.title}</h2>
+      <div class={`ms ms-${props.kind}`}>
+        {props.cells.map((c, k) => {
+          const i = props.from + k;
+          const st = state(c, i);
+          return (
+            <button key={i} type="button" class={`ms-cell ${st}`} aria-current={st === 'now' ? 'step' : undefined} aria-label={`${i + 1}번째 칸 ${c.syllable}${st === 'done' ? ' · 씀' : ''}`} onClick={() => props.onIndex(i)}>
+              {st === 'done' ? <CellThumb cell={c} /> : c.syllable}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
+
+const sentenceCells = (round: { sentences: readonly string[] }) => [...round.sentences.join('')].filter((ch) => ch >= '가' && ch <= '힣').length;
 
 export function WriteScreen(props: {
   cells: Cell[];
@@ -124,43 +152,62 @@ export function WriteScreen(props: {
     else props.onIndex(index + 1);
   };
 
+  const split = sentenceCells(props.round);
+  const label = next.label === '다음 글자' ? `다음 글자 · ${cells[index + 1].syllable}` : next.label;
+
   return (
     <>
-      <section class="write">
-        <Context round={props.round} index={index} />
-        <p class="write-target" lang="ko">
-          {cell.syllable}
-        </p>
-        <canvas
-          class="write-cell paper-surface"
-          ref={canvas}
-          width={CELL_SIZE}
-          height={CELL_SIZE}
-          aria-label={`"${cell.syllable}" 쓰는 칸`}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-        />
-        <div class="write-tools">
+      <div class="write-layout">
+        <aside class="write-sheet">
+          {split > 0 && <Sheet title="오늘 쓸 문장" cells={cells.slice(0, split)} from={0} index={index} kind="sentence" onIndex={props.onIndex} />}
+          {cells.length > split && <Sheet title={`${cells.slice(split).some((c) => isAscii(c.syllable)) ? '영문·숫자' : '보충 글자'} ${cells.length - split}`} cells={cells.slice(split)} from={split} index={index} kind="extra" onIndex={props.onIndex} />}
+        </aside>
+        <section class="write-stage">
+          <p class="write-now">
+            <span class="caption">지금 쓸 글자</span>
+            <span class="write-target" lang="ko">
+              {cell.syllable}
+            </span>
+          </p>
+          <canvas
+            class="write-cell paper-surface"
+            ref={canvas}
+            width={CELL_SIZE}
+            height={CELL_SIZE}
+            aria-label={`"${cell.syllable}" 쓰는 칸`}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+          />
+          <p class="caption">펜·손가락·마우스로 칸을 꽉 채워 크게 쓰세요</p>
+          <p class="toast" role="status" aria-live="polite">
+            {notice}
+          </p>
+        </section>
+        <aside class="write-side">
+          <h2 class="field-label">고치기</h2>
           <button type="button" onClick={() => update(undoStroke(cell))} disabled={!cell.strokes.length}>
             한 획 지우기
           </button>
           <button type="button" onClick={() => update(clearCell(cell))} disabled={empty}>
-            다시 쓰기
+            이 칸 다시 쓰기
           </button>
-          <button type="button" class="btn-square" aria-label="이전 글자" onClick={() => props.onIndex(index - 1)} disabled={index === 0}>
+          <button type="button" onClick={() => props.onIndex(index - 1)} disabled={index === 0}>
             <IconBack />
+            {index > 0 ? `이전 글자 · ${cells[index - 1].syllable}` : '이전 글자'}
           </button>
-        </div>
-        <p class="toast" role="status" aria-live="polite">
-          {notice}
-        </p>
-      </section>
-      <div class="actions">
-        <button type="button" class="btn-primary" onClick={goNext}>
-          {next.label}
-        </button>
+          <span class="spacer" />
+          <button type="button" class="btn-primary btn-go write-go" onClick={goNext}>
+            {label}
+            <span aria-hidden="true">→</span>
+          </button>
+        </aside>
+      </div>
+      <div class="strip" aria-hidden="true">
+        {cells.map((c, i) => (
+          <span key={i} class={i === index ? 'now' : c.strokes.length || c.bitmap ? 'done' : 'todo'} />
+        ))}
       </div>
     </>
   );

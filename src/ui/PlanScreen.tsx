@@ -1,10 +1,9 @@
 import { useMemo } from 'preact/hooks';
 import { ASCII_TOTAL, asciiCount } from '../latin/ascii';
 import type { Round } from '../plan/select';
-import { haveKeys, remainingRounds, TARGET_COVERAGE, type Project } from '../project/project';
+import { haveKeys, remainingRounds, type Project } from '../project/project';
 import { cellsFromRound } from '../draw/cells';
-import { Ring, Steps, TopBar } from './parts';
-import { sizeOptions, STEP } from './view';
+import { leftText, sizeOptions } from './view';
 
 export type WriteWay = 'write' | 'paper';
 
@@ -17,7 +16,6 @@ export function PlanScreen(props: {
   onWay: (w: WriteWay) => void;
   onStart: () => void;
   onFont: () => void;
-  onHome: () => void;
 }) {
   const { project, plan } = props;
   const have = useMemo(() => haveKeys(project), [project]);
@@ -26,103 +24,108 @@ export function PlanScreen(props: {
   const ascii = options[props.sizeIndex]?.size === 'ascii';
   const asciiHave = asciiCount(have);
   const cells = cellsFromRound(plan).length;
+  const before = Math.round(plan.coverageBefore);
+  const after = Math.round(plan.coverageAfter);
 
   return (
-    <>
-      <TopBar title={project.name} back={{ label: '작업 목록으로', onClick: props.onHome }} />
-      <Steps now={STEP.plan} />
-
-      <section class="card row" style={{ gap: '16px', flexWrap: 'nowrap' }}>
-        {ascii ? (
-          <>
-            <Ring now={(asciiHave / ASCII_TOTAL) * 100} next={((asciiHave + plan.chars.length) / ASCII_TOTAL) * 100} label={`영문·숫자 ${asciiHave}자`} />
-            <div class="stack-sm" style={{ gap: '2px' }}>
-              <span class="caption">{project.rounds.length + 1}회차 · 영문·숫자</span>
-              <strong class="num">
-                {asciiHave} / {ASCII_TOTAL} → 다 쓰면 {asciiHave + plan.chars.length} / {ASCII_TOTAL}
-              </strong>
-            </div>
-          </>
-        ) : (
-          <>
-            <Ring now={plan.coverageBefore} next={plan.coverageAfter} label={`완성도 ${Math.round(plan.coverageBefore)}%, 다 쓰면 ${Math.round(plan.coverageAfter)}%`} />
-            <div class="stack-sm" style={{ gap: '2px' }}>
-              <span class="caption">
-                {project.rounds.length + 1}회차{project.mode === 'kid' && ' · 아이'}
-              </span>
-              <strong class="num">오늘 다 쓰면 {Math.round(plan.coverageAfter)}%</strong>
-              <span class="caption">{left === 0 ? `${TARGET_COVERAGE}%를 넘었어요` : `${TARGET_COVERAGE}%까지 약 ${left}번 남았어요`}</span>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section class="stack-sm">
-        <div class="row">
-          <h2>오늘 쓸 글자</h2>
-          <span class="spacer" />
-          <span class="caption num">모두 {cells}칸</span>
+    <div class="plan">
+      <section class="plan-main">
+        <div class="section-head">
+          <h1 class="field-label">오늘 쓸 글자</h1>
+          <span class="mono muted">모두 {cells}칸</span>
         </div>
         {plan.sentences.length > 0 && (
-          <p style={{ fontSize: 'var(--fs-body-lg)', fontWeight: 500, lineHeight: 1.7 }}>
+          <div class="plan-sentences">
             {plan.sentences.map((s) => (
-              <span key={s} style={{ display: 'block' }}>
-                {s}
-              </span>
-            ))}
-          </p>
-        )}
-        {plan.chars.length > 0 && (
-          <div class="chips" aria-label={ascii ? '영문·숫자' : '보충 글자'}>
-            {plan.chars.map((ch, i) => (
-              <span key={`${ch}${i}`} class="chip">
-                {ch}
-              </span>
+              <p key={s}>{s}</p>
             ))}
           </div>
         )}
+        {plan.chars.length > 0 && (
+          <div class="plan-chars">
+            <span class="caption">
+              {ascii ? '영문·숫자' : '보충 글자'} {plan.chars.length}
+              {!ascii && ' · 문장에 없는 받침과 모음을 채워요'}
+            </span>
+            <div class="char-grid" aria-label={ascii ? '영문·숫자' : '보충 글자'}>
+              {plan.chars.map((ch, i) => (
+                <span key={`${ch}${i}`}>{ch}</span>
+              ))}
+            </div>
+          </div>
+        )}
+        <fieldset class="plan-sizes">
+          <legend class="field-label">분량</legend>
+          <div class="seg">
+            {options.map((o, i) => (
+              <label key={o.label} class="size">
+                <input type="radio" name="size" checked={i === props.sizeIndex} disabled={o.disabled} onChange={() => props.onSize(i)} />
+                {o.label} · {o.note ?? `${o.cells}칸`}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
-      <fieldset class="stack-sm">
-        <legend>분량</legend>
-        <div class="sizes">
-          {options.map((o, i) => (
-            <label key={o.label} class="size">
-              <input type="radio" name="size" checked={i === props.sizeIndex} disabled={o.disabled} onChange={() => props.onSize(i)} />
-              {o.label} · {o.note ?? `${o.cells}칸`}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset class="stack-sm">
-        <legend>어떻게 쓸까요?</legend>
-        <label class="choice">
-          <input type="radio" name="way" checked={props.way === 'write'} onChange={() => props.onWay('write')} />
-          <span class="choice-text">
-            <span class="choice-title">화면에 쓰기</span>
-            <span class="choice-desc">태블릿 펜이나 손가락으로 한 칸씩</span>
-          </span>
-        </label>
-        <label class="choice">
-          <input type="radio" name="way" checked={props.way === 'paper'} onChange={() => props.onWay('paper')} />
-          <span class="choice-text">
-            <span class="choice-title">종이에 쓰기</span>
-            <span class="choice-desc">인쇄해서 쓰고 사진으로 올려요 · 프린터 필요</span>
-          </span>
-        </label>
-      </fieldset>
-
-      <div class="actions">
-        <button type="button" class="btn-primary" onClick={props.onStart} disabled={!cells}>
-          쓰기 시작
-        </button>
-        {project.rounds.length > 0 && (
-          <button type="button" class="btn-link" onClick={props.onFont}>
-            지금까지 모은 글씨로 폰트 받기
-          </button>
+      <aside class="plan-side">
+        {ascii ? (
+          <div class="stack-sm">
+            <p class="caption">
+              영문·숫자 {asciiHave} / {ASCII_TOTAL} → 다 쓰면 {asciiHave + plan.chars.length} / {ASCII_TOTAL}
+            </p>
+            <div class="pct-change">
+              <span class="from">{asciiHave}</span>
+              <span aria-hidden="true">→</span>
+              <span class="to">{asciiHave + plan.chars.length}</span>
+              <small>/ {ASCII_TOTAL}</small>
+            </div>
+          </div>
+        ) : (
+          <div class="stack-sm">
+            <p class="caption">오늘 다 쓰면 {after}%</p>
+            <div class="pct-change" aria-hidden="true">
+              <span class="from">{before}%</span>
+              <span>→</span>
+              <span class="to">{after}%</span>
+            </div>
+            <div class="goal-bar" role="img" aria-label={`지금 ${before}%, 다 쓰면 ${after}%, 목표 90%`}>
+              <span class="goal-next" style={{ width: `${after}%` }} />
+              <span style={{ width: `${before}%` }} />
+              <i />
+            </div>
+            <span class="caption">{left === 0 ? leftText(0) : `90%까지 ${leftText(left)}`}</span>
+          </div>
         )}
-      </div>
-    </>
+
+        <fieldset class="way stack-sm">
+          <legend class="field-label">어떻게 쓸까요?</legend>
+          <label class="choice">
+            <input type="radio" name="way" checked={props.way === 'write'} onChange={() => props.onWay('write')} />
+            <span class="choice-text">
+              <span class="choice-title">화면에 쓰기</span>
+              <span class="choice-desc">태블릿 펜이나 손가락으로 한 칸씩</span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="way" checked={props.way === 'paper'} onChange={() => props.onWay('paper')} />
+            <span class="choice-text">
+              <span class="choice-title">종이에 쓰기</span>
+              <span class="choice-desc">인쇄해서 쓰고 사진으로 올려요 · 프린터 필요</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="plan-go">
+          <button type="button" class="btn-primary btn-go" onClick={props.onStart} disabled={!cells}>
+            쓰기 시작<span aria-hidden="true">→</span>
+          </button>
+          {project.rounds.length > 0 && (
+            <button type="button" class="btn-link" onClick={props.onFont}>
+              지금까지 모은 글씨로 폰트 받기
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>
   );
 }
