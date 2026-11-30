@@ -10,10 +10,9 @@ const icon = (d: ComponentChildren, size = 22) => (
 export const IconBack = () => icon(<path d="M15 5l-7 7 7 7" />);
 export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />);
 export const IconMore = () => icon(<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />);
-export const IconPen = () => icon(<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" />, 20);
-export const IconClock = () => icon(<><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></>, 20);
 export const IconMenu = () => icon(<path d="M4 8h16M4 16h16" />);
 export const IconContrast = () => icon(<><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></>, 20);
+export const IconUpload = () => icon(<path d="M12 16V4M7 9l5-5 5 5M5 20h14" />, 18);
 export const IconLock = () => icon(<><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>, 20);
 
 export function TopBar(props: { title?: ComponentChildren; back?: { label: string; onClick: () => void; close?: boolean }; children?: ComponentChildren }) {

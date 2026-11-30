@@ -4,7 +4,7 @@ import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
 import { planAscii } from '../../src/latin/ascii';
 import { planRound } from '../../src/plan/select';
 import { newProject, poolFor, type Project } from '../../src/project/project';
-import { STEP, fontTarget, homeView, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
+import { STEP, fontTarget, homeView, leftText, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
 
 const TODAY = new Date('2026-11-29T12:00:00Z');
 const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
@@ -85,5 +85,12 @@ describe('폰트 받기 메뉴 대상', () => {
     expect(fontTarget([a, fresh])?.id).toBe('a');
     expect(fontTarget([fresh])).toBeNull();
     expect(fontTarget([])).toBeNull();
+  });
+});
+
+describe('남은 회차 문구', () => {
+  it('TC#118 0 이면 90%를 넘었어요, 아니면 약 n회 남음', () => {
+    expect(leftText(0)).toBe('90%를 넘었어요');
+    expect(leftText(2)).toBe('약 2회 남음');
   });
 });
