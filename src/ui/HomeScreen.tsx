@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { fileName, parseProject, serialize, type Mode, type Project } from '../project/project';
 import { Bar, IconClock, IconLock, IconMore, IconPen, Logo } from './parts';
-import { homeView, projectCard } from './view';
+import { homeView, projectCard, type StoreNotice } from './view';
 import { skinFor, THEME_CHOICES, type ThemeChoice } from './skin';
 
 const REASON: Record<'json' | 'format' | 'version', string> = {
@@ -123,7 +123,7 @@ const THEME_NAME: Record<ThemeChoice, string> = { system: '기기 설정', light
 
 export function HomeScreen(props: {
   projects: Project[];
-  stored: boolean;
+  notice: StoreNotice;
   theme: ThemeChoice;
   onTheme: (t: ThemeChoice) => void;
   onCreate: (name: string, mode: Mode) => void;
@@ -131,7 +131,7 @@ export function HomeScreen(props: {
   onImport: (p: Project) => void;
   onDelete: (p: Project) => void;
 }) {
-  const { projects, stored } = props;
+  const { projects, notice } = props;
   const view = homeView(projects);
   const [creating, setCreating] = useState(false);
   const [importError, setImportError] = useState('');
@@ -158,7 +158,7 @@ export function HomeScreen(props: {
       <header class="topbar">
         <Logo />
       </header>
-      {!stored && (
+      {notice === 'unsaved' && (
         <p class="banner" role="alert">
           이 창에서는 저장되지 않아요. 끝내기 전에 작업을 파일로 내보내 주세요.
         </p>
@@ -217,7 +217,7 @@ export function HomeScreen(props: {
             {importError}
           </p>
         )}
-        {stored && <p class="caption">작업은 이 브라우저에 저장돼요. 브라우저 기록을 지우면 사라지니 가끔 파일로 내보내 두세요.</p>}
+        {notice === null && <p class="caption">작업은 이 브라우저에 저장돼요. 브라우저 기록을 지우면 사라지니 가끔 파일로 내보내 두세요.</p>}
       </section>
 
       <fieldset class="stack-sm">
