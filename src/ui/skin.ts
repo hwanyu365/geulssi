@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
 import type { Mode } from '../project/project';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -61,3 +63,30 @@ export function canvasColors(read: (name: string) => string): CanvasColors {
 export const hexRgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 export const colorsOf = (el: Element) => canvasColors((n) => getComputedStyle(el).getPropertyValue(n));
+
+interface SchemeMedia {
+  addEventListener(type: 'change', f: () => void): void;
+  removeEventListener(type: 'change', f: () => void): void;
+}
+
+export function watchColors(media: SchemeMedia | undefined, read: () => CanvasColors, on: (c: CanvasColors) => void): () => void {
+  on(read());
+  if (!media) return () => {};
+  const change = () => on(read());
+  media.addEventListener('change', change);
+  return () => media.removeEventListener('change', change);
+}
+
+export function useCanvasColors(ref: RefObject<Element | null>): CanvasColors | null {
+  const [colors, setColors] = useState<CanvasColors | null>(null);
+  const sub = useRef<{ el: Element | null; stop: () => void }>({ el: null, stop: () => {} });
+  // 그림 요소는 분기에 따라 나중에 생기거나 바뀔 수 있어 커밋마다 요소가 바뀌었는지 본다.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === sub.current.el) return;
+    sub.current.stop();
+    sub.current = { el, stop: el ? watchColors(globalThis.matchMedia?.('(prefers-color-scheme: dark)'), () => colorsOf(el), setColors) : () => {} };
+  });
+  useLayoutEffect(() => () => sub.current.stop(), []);
+  return colors;
+}

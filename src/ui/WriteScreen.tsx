@@ -4,7 +4,7 @@ import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
 import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
 import { IconBack } from './parts';
-import { colorsOf, hexRgb } from './skin';
+import { hexRgb, useCanvasColors, type CanvasColors } from './skin';
 import { nextButton, writeContext } from './view';
 
 function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
@@ -17,9 +17,8 @@ function guideLine(ctx: CanvasRenderingContext2D, y: number, color: string) {
   ctx.setLineDash([]);
 }
 
-function drawCell(canvas: HTMLCanvasElement, cell: Cell, extra?: Stroke) {
+export function drawCell(canvas: HTMLCanvasElement, cell: Cell, color: CanvasColors, extra?: Stroke) {
   const ctx = canvas.getContext('2d')!;
-  const color = colorsOf(canvas);
   ctx.clearRect(0, 0, CELL_SIZE, CELL_SIZE);
   ctx.strokeStyle = color.guide;
   ctx.lineWidth = 1;
@@ -77,6 +76,7 @@ export function WriteScreen(props: {
 }) {
   const { cells, onChange, onDone, index } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const colors = useCanvasColors(canvas);
   const tracker = useRef(new StrokeTracker());
   const [notice, setNotice] = useState('');
   const cell = cells[index];
@@ -86,8 +86,8 @@ export function WriteScreen(props: {
   const update = (c: Cell) => onChange(cells.map((x, i) => (i === index ? c : x)));
 
   useEffect(() => {
-    if (canvas.current) drawCell(canvas.current, cell);
-  }, [cell]);
+    if (canvas.current && colors) drawCell(canvas.current, cell, colors);
+  }, [cell, colors]);
 
   useEffect(() => {
     if (!notice) return;
@@ -106,12 +106,12 @@ export function WriteScreen(props: {
     e.preventDefault();
     if (e.button !== 0 || !tracker.current.down(e.pointerId, toCell(e))) return;
     canvas.current!.setPointerCapture(e.pointerId);
-    drawCell(canvas.current!, cell, tracker.current.current!);
+    if (colors) drawCell(canvas.current!, cell, colors, tracker.current.current!);
   };
   const onMove = (e: PointerEvent) => {
     e.preventDefault();
     if (!tracker.current.move(e.pointerId, toCell(e))) return;
-    drawCell(canvas.current!, cell, tracker.current.current!);
+    if (colors) drawCell(canvas.current!, cell, colors, tracker.current.current!);
   };
   const onUp = (e: PointerEvent) => {
     const stroke = tracker.current.up(e.pointerId);
