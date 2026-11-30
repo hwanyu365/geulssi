@@ -100,3 +100,9 @@ export function storeNotice(s: { opened: boolean; closed: boolean }): StoreNotic
   if (s.closed) return 'closed';
   return s.opened ? null : 'unsaved';
 }
+
+const lastSaved = (p: Project) => p.rounds.at(-1)?.savedAt ?? '';
+
+export function fontTarget(projects: readonly Project[]): Project | null {
+  return projects.filter((p) => p.rounds.length > 0).reduce<Project | null>((best, p) => (!best || lastSaved(p) > lastSaved(best) ? p : best), null);
+}

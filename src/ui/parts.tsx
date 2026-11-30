@@ -12,6 +12,8 @@ export const IconClose = () => icon(<path d="M6 6l12 12M18 6L6 18" />);
 export const IconMore = () => icon(<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" />);
 export const IconPen = () => icon(<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" />, 20);
 export const IconClock = () => icon(<><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></>, 20);
+export const IconMenu = () => icon(<path d="M4 8h16M4 16h16" />);
+export const IconContrast = () => icon(<><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></>, 20);
 export const IconLock = () => icon(<><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>, 20);
 
 export function TopBar(props: { title?: ComponentChildren; back?: { label: string; onClick: () => void; close?: boolean }; children?: ComponentChildren }) {
@@ -34,7 +36,7 @@ export function Steps(props: { now: number }) {
     <ol class="steps" aria-label={`${props.now}단계: ${STEP_NAMES[props.now - 1]}`}>
       {STEP_NAMES.map((name, i) => (
         <li key={name} class={i + 1 < props.now ? 'done' : i + 1 === props.now ? 'now' : ''} aria-current={i + 1 === props.now ? 'step' : undefined}>
-          {name}
+          {String(i + 1).padStart(2, '0')} {name}
         </li>
       ))}
     </ol>
@@ -63,15 +65,6 @@ export function Bar(props: { now: number; next?: number; goal?: number; label: s
       {props.next !== undefined && <span class="bar-next" style={{ width: `${props.next}%` }} />}
       <span style={{ width: `${props.now}%` }} />
       {props.goal !== undefined && <i class="bar-goal" style={{ left: `${props.goal}%` }} />}
-    </div>
-  );
-}
-
-export function Logo() {
-  return (
-    <div class="logo">
-      <span class="logo-mark">글씨</span>
-      <span class="logo-sub">geulssi</span>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
 import { planAscii } from '../../src/latin/ascii';
 import { planRound } from '../../src/plan/select';
 import { newProject, poolFor, type Project } from '../../src/project/project';
-import { STEP, homeView, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
+import { STEP, fontTarget, homeView, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
 
 const TODAY = new Date('2026-11-29T12:00:00Z');
 const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
@@ -72,5 +72,18 @@ describe('저장소 안내', () => {
     expect(storeNotice({ opened: false, closed: true })).toBe('closed');
     expect(storeNotice({ opened: false, closed: false })).toBe('unsaved');
     expect(storeNotice({ opened: true, closed: false })).toBeNull();
+  });
+});
+
+describe('폰트 받기 메뉴 대상', () => {
+  it('TC#114 가장 최근에 회차를 저장한 작업을 고르고, 없으면 없음이다', () => {
+    const round = (savedAt: string) => ({ n: 1, sentences: [], chars: [], coverageBefore: 0, coverageAfter: 1, savedAt });
+    const a = { ...newProject({ id: 'a', name: '가', mode: 'normal', now: '2026-11-01T00:00:00.000Z' }), rounds: [round('2026-11-10T00:00:00.000Z')] };
+    const b = { ...newProject({ id: 'b', name: '나', mode: 'normal', now: '2026-11-20T00:00:00.000Z' }), rounds: [round('2026-11-05T00:00:00.000Z'), round('2026-11-12T00:00:00.000Z')] };
+    const fresh = newProject({ id: 'c', name: '다', mode: 'normal', now: '2026-11-29T00:00:00.000Z' });
+    expect(fontTarget([a, b, fresh])?.id).toBe('b');
+    expect(fontTarget([a, fresh])?.id).toBe('a');
+    expect(fontTarget([fresh])).toBeNull();
+    expect(fontTarget([])).toBeNull();
   });
 });
