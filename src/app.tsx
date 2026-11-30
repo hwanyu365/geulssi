@@ -8,12 +8,13 @@ import { browserStorage, chooseTheme, readTheme, skinFor, type ThemeChoice } fro
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
+import { AppHeader, type HeaderPlace } from './ui/AppHeader';
 import { Bar, ClosedBanner, Steps, TopBar } from './ui/parts';
 import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
-import { planFor, sizesFor, STEP, storeNotice } from './ui/view';
+import { fontTarget, planFor, sizesFor, STEP, storeNotice } from './ui/view';
 
 type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
 type RoundText = { sentences: string[]; chars: string[] };
@@ -113,6 +114,25 @@ export function App() {
     </>
   );
 
+  const header = (current: HeaderPlace) => (
+    <AppHeader
+      current={current}
+      canFont={fontTarget(projects) !== null}
+      theme={theme}
+      onHome={() => setScreen('home')}
+      onFont={() => {
+        const target = fontTarget(projects);
+        if (!target) return;
+        setProject(target);
+        setScreen('font');
+      }}
+      onTheme={(t) => {
+        chooseTheme(document.documentElement, browserStorage(), t);
+        setTheme(t);
+      }}
+    />
+  );
+
   if (screen === 'loading')
     return (
       <main aria-busy="true">
@@ -126,31 +146,29 @@ export function App() {
 
   if (screen === 'home' || !project || !plan) {
     return (
-      <main>
-        {banner}
-        <HomeScreen
-          projects={projects}
-          notice={notice}
-          theme={theme}
-          onTheme={(t) => {
-            chooseTheme(document.documentElement, browserStorage(), t);
-            setTheme(t);
-          }}
-          onCreate={async (name, mode) => {
-            const p = newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() });
-            await keep(p);
-            open(p);
-          }}
-          onOpen={open}
-          onImport={(p) => keep(importAs(p, new Set(projects.map((x) => x.id)), crypto.randomUUID()))}
-          onDelete={async (p) => {
-            const result = await removeFrom(store, projects, p.id);
-            setProjects(result.projects);
-            if (result.ok) store?.removeDraft(p.id).catch(() => {});
-            else setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-          }}
-        />
-      </main>
+      <>
+        {header('home')}
+        <main>
+          {banner}
+          <HomeScreen
+            projects={projects}
+            notice={notice}
+            onCreate={async (name, mode) => {
+              const p = newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() });
+              await keep(p);
+              open(p);
+            }}
+            onOpen={open}
+            onImport={(p) => keep(importAs(p, new Set(projects.map((x) => x.id)), crypto.randomUUID()))}
+            onDelete={async (p) => {
+              const result = await removeFrom(store, projects, p.id);
+              setProjects(result.projects);
+              if (result.ok) store?.removeDraft(p.id).catch(() => {});
+              else setStoreError('작업을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+            }}
+          />
+        </main>
+      </>
     );
   }
 
@@ -265,74 +283,83 @@ export function App() {
 
   if (screen === 'saved') {
     return (
-      <main data-skin={skin}>
-        {banner}
-        <SavedScreen
-          project={project}
-          before={saved.before}
-          after={saved.after}
-          onFont={() => setScreen('font')}
-          onNext={() => open(project)}
-          onHome={() => setScreen('home')}
-        />
-      </main>
+      <>
+        {header(null)}
+        <main data-skin={skin}>
+          {banner}
+          <SavedScreen
+            project={project}
+            before={saved.before}
+            after={saved.after}
+            onFont={() => setScreen('font')}
+            onNext={() => open(project)}
+            onHome={() => setScreen('home')}
+          />
+        </main>
+      </>
     );
   }
 
   if (screen === 'font') {
     return (
-      <main data-skin={skin}>
-        {banner}
-        <TopBar title={`${project.name} ${Math.max(1, project.rounds.length)}회차`} back={{ label: '작업 목록으로', onClick: () => setScreen('home') }} />
-        <FontScreen
-          pieces={projectPieces(project)}
-          round={Math.max(1, project.rounds.length)}
-          defaultName={project.name}
-          adjust={adjustOf(project)}
-          onAdjust={(a) => keep(withAdjust(project, a, new Date().toISOString()))}
-        />
-      </main>
+      <>
+        {header('font')}
+        <main data-skin={skin}>
+          {banner}
+          <TopBar title={`${project.name} ${Math.max(1, project.rounds.length)}회차`} back={{ label: '작업 목록으로', onClick: () => setScreen('home') }} />
+          <FontScreen
+            pieces={projectPieces(project)}
+            round={Math.max(1, project.rounds.length)}
+            defaultName={project.name}
+            adjust={adjustOf(project)}
+            onAdjust={(a) => keep(withAdjust(project, a, new Date().toISOString()))}
+          />
+        </main>
+      </>
     );
   }
 
   const written = draft ? draft.cells.filter((c) => c.bitmap).length : 0;
   return (
-    <main data-skin={skin}>
-      {banner}
-      {draft && (
-        <div class="card confirm" role="status">
-          <p>
-            <strong>쓰던 {draft.roundNo}회차가 있어요.</strong> {draft.cells.length}칸 중 {written}칸을 썼어요.
-          </p>
-          <div class="row">
-            <button type="button" class="btn-primary" onClick={() => resume(draft)}>
-              이어 쓰기
-            </button>
-            <button type="button" onClick={() => dropDraft(project)}>
-              지우고 새로 쓰기
-            </button>
+    <>
+      {header(null)}
+      <main data-skin={skin}>
+        {banner}
+        {draft && (
+          <div class="card confirm" role="status">
+            <p>
+              <strong>쓰던 {draft.roundNo}회차가 있어요.</strong> {draft.cells.length}칸 중 {written}칸을 썼어요.
+            </p>
+            <div class="row">
+              <button type="button" class="btn-primary" onClick={() => resume(draft)}>
+                이어 쓰기
+              </button>
+              <button type="button" onClick={() => dropDraft(project)}>
+                지우고 새로 쓰기
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-      <PlanScreen
-        project={project}
-        plan={plan}
-        sizeIndex={sizeIndex}
-        onSize={setSizeIndex}
-        way={source}
-        onWay={setSource}
-        onStart={() => {
-          if (draft) dropDraft(project);
-          setRound({ sentences: [...plan.sentences], chars: [...plan.chars] });
-          if (source === 'write') {
-            setCells(cellsFromRound(plan));
-            setIndex(0);
-          }
-          setScreen(source);
-        }}
-        onFont={() => setScreen('font')}
-        onHome={() => setScreen('home')}
-      />
-    </main>
+        )}
+        <PlanScreen
+          project={project}
+          plan={plan}
+          sizeIndex={sizeIndex}
+          onSize={setSizeIndex}
+          way={source}
+          onWay={setSource}
+          onStart={() => {
+            if (draft) dropDraft(project);
+            setRound({ sentences: [...plan.sentences], chars: [...plan.chars] });
+            if (source === 'write') {
+              setCells(cellsFromRound(plan));
+              setIndex(0);
+            }
+            setScreen(source);
+          }}
+          onFont={() => setScreen('font')}
+          onHome={() => setScreen('home')}
+        />
+      </main>
+    </>
   );
 }
