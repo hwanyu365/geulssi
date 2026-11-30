@@ -5,6 +5,7 @@ import { isAscii } from '../latin/ascii';
 import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME, undoable } from '../review/flow';
 import { IconBack } from './parts';
 import { hexRgb, useCanvasColors } from './skin';
+import { isWide } from './view';
 
 const ROLE_VAR: Record<Role, string> = { cho: 'var(--jamo-cho)', jung: 'var(--jamo-jung)', jong: 'var(--jamo-jong)' };
 const ROLE_SHORT: Record<Role, string> = { cho: '초', jung: '중', jong: '종' };
@@ -164,7 +165,7 @@ function Pieces(props: { reviews: Review[]; onOpen: (i: number) => void }) {
   const pieces = [...collectPieces(props.reviews).values()];
   const groups = new Map<string, Piece[]>();
   for (const p of pieces) groups.set(groupName(p.key), [...(groups.get(groupName(p.key)) ?? []), p]);
-  const [open] = useState(() => globalThis.matchMedia?.('(min-width: 1024px)').matches ?? false);
+  const [open] = useState(isWide);
   if (!pieces.length) return null;
   return (
     <details class="pieces" open={open}>

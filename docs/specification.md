@@ -54,6 +54,7 @@
 | 작업 목록·쓸 내용·회차 저장 결과 화면 구성을 고친다 | `spec_ui.md` FR#25~FR#29, FR#42, §6.1 |
 | 화면에 쓰기·종이에 쓰기 화면 구성을 고친다 | `spec_ui.md` FR#32, FR#33, §6.1 |
 | 폰트 받기 화면 구성을 고친다 | `spec_ui.md` FR#35, §6.1, D#26, `spec_make_font.md` FR#11 |
+| 설치 방법 화면 구성을 고친다 | `spec_ui.md` FR#43, FR#40, `spec_make_font.md` FR#22 |
 | 확인하기 화면 구성을 고친다 | `spec_ui.md` FR#34, §6.1, `spec_make_font.md` FR#7, FR#8 |
 | 쓰던 회차 보관·이어 쓰기·그만두기를 고친다 | `spec_continue.md` FR#30, FR#31, §4.2 |
 | 다른 탭이 저장소를 쥐었을 때 열기·새 버전 알림을 고친다 | `spec_continue.md` FR#36 |

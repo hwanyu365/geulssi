@@ -4,12 +4,12 @@ import { THEME_CHOICES, type ThemeChoice } from './skin';
 const THEME_NAME: Record<ThemeChoice, string> = { system: '기기 설정', light: '라이트', dark: '다크' };
 const NO_FONT = '한 회차를 먼저 써 주세요';
 
-export type HeaderPlace = 'home' | 'font' | null;
+export type HeaderPlace = 'home' | 'font' | 'install' | null;
 
 // 상단 바는 화면이 바뀌어도 같은 자리에 다시 쓰이므로, 고른 뒤 메뉴를 직접 닫는다.
 const closeMenu = (e: Event) => (e.currentTarget as Element).closest('details')?.removeAttribute('open');
 
-function Nav(props: { label: string; current: HeaderPlace; canFont: boolean; onHome: () => void; onFont: () => void }) {
+function Nav(props: { label: string; current: HeaderPlace; canFont: boolean; onHome: () => void; onFont: () => void; onInstall: () => void }) {
   return (
     <nav class="app-nav" aria-label={props.label}>
       <button type="button" aria-current={props.current === 'home' ? 'page' : undefined} onClick={(e) => (closeMenu(e), props.onHome())}>
@@ -17,6 +17,9 @@ function Nav(props: { label: string; current: HeaderPlace; canFont: boolean; onH
       </button>
       <button type="button" aria-current={props.current === 'font' ? 'page' : undefined} disabled={!props.canFont} title={props.canFont ? undefined : NO_FONT} onClick={(e) => (closeMenu(e), props.onFont())}>
         폰트 받기
+      </button>
+      <button type="button" aria-current={props.current === 'install' ? 'page' : undefined} onClick={(e) => (closeMenu(e), props.onInstall())}>
+        설치 방법
       </button>
     </nav>
   );
@@ -35,8 +38,8 @@ function ThemeList(props: { label: string; name: string; inMenu?: boolean; theme
   );
 }
 
-export function AppHeader(props: { current: HeaderPlace; canFont: boolean; theme: ThemeChoice; onHome: () => void; onFont: () => void; onTheme: (t: ThemeChoice) => void }) {
-  const nav = { current: props.current, canFont: props.canFont, onHome: props.onHome, onFont: props.onFont };
+export function AppHeader(props: { current: HeaderPlace; canFont: boolean; theme: ThemeChoice; onHome: () => void; onFont: () => void; onInstall: () => void; onTheme: (t: ThemeChoice) => void }) {
+  const nav = { current: props.current, canFont: props.canFont, onHome: props.onHome, onFont: props.onFont, onInstall: props.onInstall };
   return (
     <header class="app-header">
       <button type="button" class="app-logo" aria-label="작업 목록으로" onClick={props.onHome}>

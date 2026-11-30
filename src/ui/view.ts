@@ -74,6 +74,8 @@ export function downloadButtons(s: { busy: boolean; otfUrl?: string; woff2Url?: 
   };
 }
 
+export const isWide = () => globalThis.matchMedia?.('(min-width: 1024px)').matches ?? false;
+
 export const LOW_COVERAGE = 50;
 export const lowCoverage = (coverage: number) => coverage < LOW_COVERAGE;
 

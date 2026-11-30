@@ -6,17 +6,18 @@ import { adjustOf, haveKeys, importAs, withAdjust, newProject, projectPieces, sa
 import { openStore, persist, removeFrom, type ProjectStore } from './project/store';
 import { browserStorage, chooseTheme, readTheme, skinFor, type ThemeChoice } from './ui/skin';
 import { FontScreen } from './ui/FontScreen';
+import { InstallScreen } from './ui/InstallScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
 import { AppHeader, type HeaderPlace } from './ui/AppHeader';
-import { ClosedBanner, RoundBar, TopBar } from './ui/parts';
+import { ClosedBanner, RoundBar } from './ui/parts';
 import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
 import { fontTarget, planFor, sizesFor, STEP, storeNotice } from './ui/view';
 
-type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
+type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font' | 'install';
 type RoundText = { sentences: string[]; chars: string[] };
 
 const byUpdated = (a: Project, b: Project) => b.updatedAt.localeCompare(a.updatedAt);
@@ -127,6 +128,7 @@ export function App() {
         setProject(target);
         setScreen('font');
       }}
+      onInstall={() => setScreen('install')}
       onTheme={(t) => {
         chooseTheme(document.documentElement, browserStorage(), t);
         setTheme(t);
@@ -144,6 +146,18 @@ export function App() {
         )}
       </main>
     );
+
+  if (screen === 'install') {
+    return (
+      <>
+        {header('install')}
+        <main class="wide">
+          {banner}
+          <InstallScreen />
+        </main>
+      </>
+    );
+  }
 
   if (screen === 'home' || !project || !plan) {
     return (
@@ -311,9 +325,8 @@ export function App() {
     return (
       <>
         {header('font')}
-        <main data-skin={skin}>
+        <main class="wide" data-skin={skin}>
           {banner}
-          <TopBar title={`${project.name} ${Math.max(1, project.rounds.length)}회차`} back={{ label: '작업 목록으로', onClick: () => setScreen('home') }} />
           <FontScreen
             pieces={projectPieces(project)}
             round={Math.max(1, project.rounds.length)}
