@@ -37,6 +37,7 @@ export function App() {
   const [storeError, setStoreError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [quitting, setQuitting] = useState(false);
+  const [reviewCount, setReviewCount] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [closed, setClosed] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(() => readTheme(browserStorage()));
@@ -263,13 +264,15 @@ export function App() {
   if (screen === 'review') {
     return (
       <>
-        {roundBar(STEP.review)}
-        <main data-skin={skin}>
+        {roundBar(STEP.review, reviewCount)}
+        <main class="wide" data-skin={skin}>
           {banner}
           {quitConfirm}
           <ReviewScreen
             reviews={reviews}
             onChange={setReviews}
+            onProgress={setReviewCount}
+            back={{ label: source === 'paper' ? '사진 다시 올리기' : '다시 쓰기', onClick: () => setScreen(source) }}
             nextLabel="오늘 쓴 글씨 저장하기"
             onNext={async () => {
               const result = saveRound(project, active, reviews, new Date().toISOString());
@@ -280,9 +283,6 @@ export function App() {
               setScreen('saved');
             }}
           />
-          <button type="button" class="btn-link" onClick={() => setScreen(source)}>
-            {source === 'paper' ? '사진 다시 올리기' : '다시 쓰기'}
-          </button>
         </main>
       </>
     );
@@ -292,7 +292,7 @@ export function App() {
     return (
       <>
         {header(null)}
-        <main data-skin={skin}>
+        <main class="wide" data-skin={skin}>
           {banner}
           <SavedScreen
             project={project}
