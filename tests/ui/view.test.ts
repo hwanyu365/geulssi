@@ -4,7 +4,7 @@ import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
 import { planAscii } from '../../src/latin/ascii';
 import { planRound } from '../../src/plan/select';
 import { newProject, poolFor, type Project } from '../../src/project/project';
-import { STEP, homeView, nextButton, projectCard, savedPrimary, sizeOptions, writeContext } from '../../src/ui/view';
+import { STEP, homeView, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
 
 const TODAY = new Date('2026-11-29T12:00:00Z');
 const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
@@ -64,5 +64,13 @@ describe('쓰기 화면 값', () => {
     expect(nextButton(1, 3, true)).toEqual({ label: '다음 글자', skip: true });
     expect(nextButton(2, 3, true)).toEqual({ label: '다 썼어요, 확인하기', skip: true });
     expect(nextButton(2, 3, false)).toEqual({ label: '다 썼어요, 확인하기', skip: false });
+  });
+});
+
+describe('저장소 안내', () => {
+  it('TC#105 연결이 닫혔으면 닫힘, 저장소를 못 열었으면 저장 안 됨, 아니면 없음', () => {
+    expect(storeNotice({ opened: false, closed: true })).toBe('closed');
+    expect(storeNotice({ opened: false, closed: false })).toBe('unsaved');
+    expect(storeNotice({ opened: true, closed: false })).toBeNull();
   });
 });

@@ -75,3 +75,15 @@ export function Logo() {
     </div>
   );
 }
+
+export function ClosedBanner(props: { onReload: () => void }) {
+  return (
+    <p class="banner" role="alert">
+      새 버전이 다른 탭에서 열렸어요. 이 탭에서는 더 저장되지 않아요.
+      <span class="spacer" />
+      <button type="button" onClick={props.onReload}>
+        새로 고침
+      </button>
+    </p>
+  );
+}

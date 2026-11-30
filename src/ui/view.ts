@@ -93,3 +93,10 @@ export function downloadButtons(s: { busy: boolean; otfUrl?: string; woff2Url?: 
 
 export const LOW_COVERAGE = 50;
 export const lowCoverage = (coverage: number) => coverage < LOW_COVERAGE;
+
+export type StoreNotice = 'closed' | 'unsaved' | null;
+
+export function storeNotice(s: { opened: boolean; closed: boolean }): StoreNotice {
+  if (s.closed) return 'closed';
+  return s.opened ? null : 'unsaved';
+}

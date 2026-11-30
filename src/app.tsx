@@ -8,12 +8,12 @@ import { browserStorage, chooseTheme, readTheme, skinFor, type ThemeChoice } fro
 import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
-import { Bar, Steps, TopBar } from './ui/parts';
+import { Bar, ClosedBanner, Steps, TopBar } from './ui/parts';
 import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
-import { planFor, sizesFor, STEP } from './ui/view';
+import { planFor, sizesFor, STEP, storeNotice } from './ui/view';
 
 type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font';
 type RoundText = { sentences: string[]; chars: string[] };
@@ -37,6 +37,7 @@ export function App() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [quitting, setQuitting] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [closed, setClosed] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(() => readTheme(browserStorage()));
 
   useEffect(() => {
@@ -44,7 +45,7 @@ export function App() {
       onBlocked: () => setBlocked(true),
       onClosed: () => {
         setStore(null);
-        setStoreError('새 버전이 다른 탭에서 열렸어요. 새로 고침해 주세요.');
+        setClosed(true);
       },
     })
       .then(async (s) => {
@@ -96,14 +97,20 @@ export function App() {
   const sizes = useMemo(() => (project ? sizesFor(project.mode) : []), [project?.mode]);
   const plan = useMemo(() => (project ? planFor(project.mode, haveKeys(project), sizes[sizeIndex].size) : null), [project, sizes, sizeIndex]);
 
-  const banner = storeError && (
-    <p class="banner" role="alert">
-      {storeError}
-      <span class="spacer" />
-      <button type="button" onClick={() => setStoreError('')}>
-        닫기
-      </button>
-    </p>
+  const notice = storeNotice({ opened: store !== null, closed });
+  const banner = (
+    <>
+      {notice === 'closed' && <ClosedBanner onReload={() => location.reload()} />}
+      {storeError && (
+        <p class="banner" role="alert">
+          {storeError}
+          <span class="spacer" />
+          <button type="button" onClick={() => setStoreError('')}>
+            닫기
+          </button>
+        </p>
+      )}
+    </>
   );
 
   if (screen === 'loading')
@@ -123,7 +130,7 @@ export function App() {
         {banner}
         <HomeScreen
           projects={projects}
-          stored={store !== null}
+          notice={notice}
           theme={theme}
           onTheme={(t) => {
             chooseTheme(document.documentElement, browserStorage(), t);
