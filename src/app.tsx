@@ -9,7 +9,7 @@ import { FontScreen } from './ui/FontScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
 import { AppHeader, type HeaderPlace } from './ui/AppHeader';
-import { Bar, ClosedBanner, Steps, TopBar } from './ui/parts';
+import { ClosedBanner, RoundBar, TopBar } from './ui/parts';
 import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
@@ -183,9 +183,10 @@ export function App() {
     setRound(null);
     setScreen('plan');
   };
-  const quitBar = (title: preact.ComponentChildren) => (
+  const roundNo = project.rounds.length + 1;
+  const roundBar = (step: number, count?: string) => <RoundBar exit={{ label: '그만두기', close: true, onClick: () => setQuitting(true) }} name={project.name} round={roundNo} step={step} count={count} />;
+  const quitConfirm = (
     <>
-      <TopBar title={title} back={{ label: '그만두기', close: true, onClick: () => setQuitting(true) }} />
       {quitting && (
         <div class="card confirm" role="alertdialog" aria-label="그만두기 확인">
           <p>그만두면 이번에 쓴 글씨가 사라져요.</p>
@@ -211,77 +212,79 @@ export function App() {
 
   if (screen === 'write') {
     return (
-      <main data-skin={skin}>
-        {banner}
-        {quitBar(
-          <span class="num">
-            {index + 1} / {cells.length}
-          </span>,
-        )}
-        <Bar now={((index + 1) / cells.length) * 100} label={`${cells.length}칸 중 ${index + 1}번째`} />
-        <WriteScreen
-          cells={cells}
-          round={active}
-          index={index}
-          onIndex={(i) => {
-            setIndex(i);
-            stash('write', cells, i);
-          }}
-          onChange={(c) => {
-            setCells(c);
-            stash('write', c, index);
-          }}
-          onDone={() => {
-            stash('review', cells, index);
-            setReviews(reviewsOf(cells));
-            setScreen('review');
-          }}
-        />
-      </main>
+      <>
+        {roundBar(STEP.write, `${index + 1} / ${cells.length} 칸`)}
+        <main class="wide" data-skin={skin}>
+          {banner}
+          {quitConfirm}
+          <WriteScreen
+            cells={cells}
+            round={active}
+            index={index}
+            onIndex={(i) => {
+              setIndex(i);
+              stash('write', cells, i);
+            }}
+            onChange={(c) => {
+              setCells(c);
+              stash('write', c, index);
+            }}
+            onDone={() => {
+              stash('review', cells, index);
+              setReviews(reviewsOf(cells));
+              setScreen('review');
+            }}
+          />
+        </main>
+      </>
     );
   }
 
   if (screen === 'paper') {
     return (
-      <main data-skin={skin}>
-        {banner}
-        {quitBar('종이에 쓰기')}
-        <Steps now={STEP.paper} />
-        <PaperScreen
-          round={active}
-          onDone={(r) => {
-            stash('review', cellsFromReviews(r), 0);
-            setReviews(r);
-            setScreen('review');
-          }}
-        />
-      </main>
+      <>
+        {roundBar(STEP.paper)}
+        <main data-skin={skin}>
+          {banner}
+          {quitConfirm}
+          <PaperScreen
+            round={active}
+            onDone={(r) => {
+              stash('review', cellsFromReviews(r), 0);
+              setReviews(r);
+              setScreen('review');
+            }}
+          />
+        </main>
+      </>
     );
   }
 
   if (screen === 'review') {
     return (
-      <main data-skin={skin}>
-        {banner}
-        {quitBar('확인하기')}
-        <Steps now={STEP.review} />
-        <ReviewScreen
-          reviews={reviews}
-          onChange={setReviews}
-          nextLabel="오늘 쓴 글씨 저장하기"
-          onNext={async () => {
-            const result = saveRound(project, active, reviews, new Date().toISOString());
-            await keep(result.project);
-            dropDraft(project);
-            setRound(null);
-            setSaved({ before: result.before, after: result.after });
-            setScreen('saved');
-          }}
-        />
-        <button type="button" class="btn-link" onClick={() => setScreen(source)}>
-          {source === 'paper' ? '사진 다시 올리기' : '다시 쓰기'}
-        </button>
-      </main>
+      <>
+        {roundBar(STEP.review)}
+        <main data-skin={skin}>
+          {banner}
+          {quitConfirm}
+          <ReviewScreen
+            reviews={reviews}
+            onChange={setReviews}
+            nextLabel="오늘 쓴 글씨 저장하기"
+            onNext={async () => {
+              const result = saveRound(project, active, reviews, new Date().toISOString());
+              await keep(result.project);
+              dropDraft(project);
+              setRound(null);
+              setSaved({ before: result.before, after: result.after });
+              setScreen('saved');
+            }}
+          />
+          <button type="button" class="btn-link" onClick={() => setScreen(source)}>
+            {source === 'paper' ? '사진 다시 올리기' : '다시 쓰기'}
+          </button>
+        </main>
+      </>
     );
   }
 
@@ -326,8 +329,8 @@ export function App() {
   const written = draft ? draft.cells.filter((c) => c.bitmap).length : 0;
   return (
     <>
-      {header(null)}
-      <main data-skin={skin}>
+      <RoundBar exit={{ label: '작업 목록으로', onClick: () => setScreen('home') }} name={project.name} round={roundNo} step={STEP.plan} />
+      <main class="wide" data-skin={skin}>
         {banner}
         {draft && (
           <div class="card confirm" role="status">
@@ -361,7 +364,6 @@ export function App() {
             setScreen(source);
           }}
           onFont={() => setScreen('font')}
-          onHome={() => setScreen('home')}
         />
       </main>
     </>

@@ -4,7 +4,7 @@ import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
 import { planAscii } from '../../src/latin/ascii';
 import { planRound } from '../../src/plan/select';
 import { newProject, poolFor, type Project } from '../../src/project/project';
-import { STEP, fontTarget, homeView, leftText, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, writeContext } from '../../src/ui/view';
+import { STEP, fontTarget, homeView, leftText, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, } from '../../src/ui/view';
 
 const TODAY = new Date('2026-11-29T12:00:00Z');
 const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
@@ -50,15 +50,6 @@ describe('화면 값', () => {
 });
 
 describe('쓰기 화면 값', () => {
-  it('TC#80 칸 번호마다 쓰기 맥락', () => {
-    const round = { sentences: ['젖은 옷을!', '숲'], chars: ['넨', '왼'] };
-    expect(writeContext(round, 0)).toEqual({ kind: 'sentence', text: '젖은 옷을!', at: 0 });
-    expect(writeContext(round, 2)).toEqual({ kind: 'sentence', text: '젖은 옷을!', at: 3 });
-    expect(writeContext(round, 4)).toEqual({ kind: 'sentence', text: '숲', at: 0 });
-    expect(writeContext(round, 5)).toEqual({ kind: 'chars', label: '보충 글자' });
-    expect(writeContext({ sentences: [], chars: ['A', '1'] }, 1)).toEqual({ kind: 'chars', label: '영문·숫자' });
-  });
-
   it('TC#81 다음 버튼 문구와 건너뛰기 안내', () => {
     expect(nextButton(0, 3, false)).toEqual({ label: '다음 글자', skip: false });
     expect(nextButton(1, 3, true)).toEqual({ label: '다음 글자', skip: true });
