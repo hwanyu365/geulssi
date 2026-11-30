@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RefObject } from 'preact';
 import type { Mode } from '../project/project';
 
@@ -79,10 +79,14 @@ export function watchColors(media: SchemeMedia | undefined, read: () => CanvasCo
 
 export function useCanvasColors(ref: RefObject<Element | null>): CanvasColors | null {
   const [colors, setColors] = useState<CanvasColors | null>(null);
+  const sub = useRef<{ el: Element | null; stop: () => void }>({ el: null, stop: () => {} });
+  // 그림 요소는 분기에 따라 나중에 생기거나 바뀔 수 있어 커밋마다 요소가 바뀌었는지 본다.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    return watchColors(globalThis.matchMedia?.('(prefers-color-scheme: dark)'), () => colorsOf(el), setColors);
-  }, []);
+    if (el === sub.current.el) return;
+    sub.current.stop();
+    sub.current = { el, stop: el ? watchColors(globalThis.matchMedia?.('(prefers-color-scheme: dark)'), () => colorsOf(el), setColors) : () => {} };
+  });
+  useLayoutEffect(() => () => sub.current.stop(), []);
   return colors;
 }
