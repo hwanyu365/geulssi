@@ -4,6 +4,8 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FontScreen } from '../../src/ui/FontScreen';
 import type { Piece } from '../../src/jamo/split';
+import { kindOf, summarize } from '../../src/font/compose';
+import { keysOf } from '../../src/hangul/jamo';
 
 const host = document.createElement('div');
 document.body.append(host);
@@ -92,6 +94,30 @@ describe('폰트 받기 화면 구성', () => {
     expect(side.textContent).toContain('내 폰트 받기');
     expect(side.textContent).toContain('웹용');
     expect([...side.querySelectorAll('details > summary')].map((s) => s.firstElementChild?.textContent)).toEqual(['폰트 정보', '글씨 다듬기', '이 기기에 설치하기']);
+  });
+
+  it('TC#127 모든 견본 줄의 글자 표시가 내 글씨·빌린 글자·없는 글자 판정과 같다', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const pieces = new Map<string, Piece>([A, ...[...keysOf('가'), ...keysOf('오')].map((key) => ({ key, from: key, bitmap: new Uint8Array(256 * 256) }))].map((p) => [p.key, p]));
+    expect(kindOf('고', pieces)).toBe('borrowed');
+    show(pieces);
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+    const input = host.querySelector('#preview-text') as HTMLInputElement;
+    act(() => {
+      input.value = '가고 오 나';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const summary = summarize(pieces);
+    const expected = (ch: string) => {
+      const kind = /\s/.test(ch) ? 'own' : summary.kindOf(ch);
+      return kind === 'own' ? '' : `glyph-${kind}`;
+    };
+    const lines = [...host.querySelectorAll('.font-line .preview')];
+    expect(lines.length).toBe(3);
+    for (const line of lines) for (const span of line.querySelectorAll('span')) expect(span.className, span.textContent ?? '').toBe(expected(span.textContent ?? ''));
+    expect([...lines[0].querySelectorAll('span')].map((e) => e.className)).toEqual(['', 'glyph-borrowed', '', '', '', 'glyph-missing']);
+    expect(lines[1].querySelector('.glyph-missing')).not.toBeNull();
+    expect(lines[2].querySelector('.glyph-missing')).not.toBeNull();
   });
 
   it('TC#127 한 기둥 배치는 첫 견본 줄을 48로 시작하고 받기 패널 묶음을 접는다', async () => {
