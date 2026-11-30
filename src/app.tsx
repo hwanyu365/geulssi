@@ -148,11 +148,15 @@ export function App() {
     return (
       <>
         {header('home')}
-        <main>
+        <main class="wide">
           {banner}
           <HomeScreen
             projects={projects}
             notice={notice}
+            onFont={(p) => {
+              setProject(p);
+              setScreen('font');
+            }}
             onCreate={async (name, mode) => {
               const p = newProject({ id: crypto.randomUUID(), name, mode, now: new Date().toISOString() });
               await keep(p);

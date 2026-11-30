@@ -106,3 +106,5 @@ const lastSaved = (p: Project) => p.rounds.at(-1)?.savedAt ?? '';
 export function fontTarget(projects: readonly Project[]): Project | null {
   return projects.filter((p) => p.rounds.length > 0).reduce<Project | null>((best, p) => (!best || lastSaved(p) > lastSaved(best) ? p : best), null);
 }
+
+export const leftText = (rounds: number) => (rounds === 0 ? '90%를 넘었어요' : `약 ${rounds}회 남음`);
