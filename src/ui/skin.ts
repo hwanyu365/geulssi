@@ -1,3 +1,5 @@
+import { useLayoutEffect, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
 import type { Mode } from '../project/project';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -61,3 +63,26 @@ export function canvasColors(read: (name: string) => string): CanvasColors {
 export const hexRgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 export const colorsOf = (el: Element) => canvasColors((n) => getComputedStyle(el).getPropertyValue(n));
+
+interface SchemeMedia {
+  addEventListener(type: 'change', f: () => void): void;
+  removeEventListener(type: 'change', f: () => void): void;
+}
+
+export function watchColors(media: SchemeMedia | undefined, read: () => CanvasColors, on: (c: CanvasColors) => void): () => void {
+  on(read());
+  if (!media) return () => {};
+  const change = () => on(read());
+  media.addEventListener('change', change);
+  return () => media.removeEventListener('change', change);
+}
+
+export function useCanvasColors(ref: RefObject<Element | null>): CanvasColors | null {
+  const [colors, setColors] = useState<CanvasColors | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return watchColors(globalThis.matchMedia?.('(prefers-color-scheme: dark)'), () => colorsOf(el), setColors);
+  }, []);
+  return colors;
+}

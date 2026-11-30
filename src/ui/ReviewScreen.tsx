@@ -3,7 +3,7 @@ import { CELL_SIZE, STROKE_WIDTH } from '../draw/raster';
 import { canProceed, collectPieces, discard, setRole, type Piece, type Review, type Role } from '../jamo/split';
 import { isAscii } from '../latin/ascii';
 import { buildQueue, canAdvance, checkStatus, JAMO, jamoParts, pieceSource, restore, ROLE_NAME, undoable } from '../review/flow';
-import { colorsOf, hexRgb } from './skin';
+import { hexRgb, useCanvasColors } from './skin';
 
 const ROLE_VAR: Record<Role, string> = { cho: 'var(--jamo-cho)', jung: 'var(--jamo-jung)', jong: 'var(--jamo-jong)' };
 const ROLE_SHORT: Record<Role, string> = { cho: '초', jung: '중', jong: '종' };
@@ -24,11 +24,11 @@ function Drawing(props: { review: Review; onPick: (i: number) => void }) {
   const { review } = props;
   const ref = useRef<HTMLCanvasElement>(null);
   const masks = review.masks;
+  const color = useCanvasColors(ref);
 
   useEffect(() => {
-    if (!masks || !ref.current) return;
+    if (!masks || !ref.current || !color) return;
     const ctx = ref.current.getContext('2d')!;
-    const color = colorsOf(ref.current);
     const img = ctx.createImageData(CELL_SIZE, CELL_SIZE);
     const paper = [...hexRgb(color.paper), 255];
     for (let i = 0; i < CELL_SIZE * CELL_SIZE; i++) img.data.set(paper, i * 4);
@@ -37,7 +37,7 @@ function Drawing(props: { review: Review; onPick: (i: number) => void }) {
       m.forEach((v, i) => v && img.data.set(rgb, i * 4));
     });
     ctx.putImageData(img, 0, 0);
-  }, [review]);
+  }, [review, color]);
 
   const pickMask = (e: MouseEvent) => {
     const rect = ref.current!.getBoundingClientRect();
@@ -142,15 +142,16 @@ function ReviewCard(props: { review: Review; brush: Role; onBrush: (r: Role) => 
 
 function PieceThumb(props: { piece: Piece; onOpen: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const color = useCanvasColors(ref);
   useEffect(() => {
+    if (!color) return;
     const ctx = ref.current!.getContext('2d')!;
-    const color = colorsOf(ref.current!);
     const ink = [...hexRgb(color.ink), 255];
     const paper = [...hexRgb(color.paper), 255];
     const img = ctx.createImageData(CELL_SIZE, CELL_SIZE);
     props.piece.bitmap.forEach((v, i) => img.data.set(v ? ink : paper, i * 4));
     ctx.putImageData(img, 0, 0);
-  }, [props.piece]);
+  }, [props.piece, color]);
   return (
     <button type="button" class="piece" onClick={props.onOpen} aria-label={`${props.piece.from}에서 떼어 낸 조각 열기`}>
       <canvas ref={ref} width={CELL_SIZE} height={CELL_SIZE} />

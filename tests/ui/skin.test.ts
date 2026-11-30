@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTheme, canvasColors, chooseTheme, readTheme, skinFor, THEME_KEY } from '../../src/ui/skin';
+import { applyTheme, canvasColors, chooseTheme, readTheme, skinFor, THEME_KEY, watchColors } from '../../src/ui/skin';
 
 const root = () => ({ dataset: {} as Record<string, string | undefined> });
 
@@ -56,5 +56,29 @@ describe('그림 색', () => {
     expect(canvasColors((n) => dark[n] ?? '')).toEqual({ paper: '#121626', ink: '#F2F4FA', cho: '#F07C8A', jung: '#7FA6F2', jong: '#6CC77E', guide: '#2E3550', base: '#5C74C4' });
     expect(canvasColors(() => '')).toEqual({ paper: '#FFFFFF', ink: '#1B1F2A', cho: '#B8324A', jung: '#2E5DBE', jong: '#1F7032', guide: '#D9DCE8', base: '#8FA8E0' });
     expect(canvasColors(() => 'red').paper).toBe('#FFFFFF');
+  });
+});
+
+describe('그림 색 읽는 때', () => {
+  it('TC#102 처음 한 번과 기기 테마가 바뀔 때만 읽고, 그만 보면 더 읽지 않으며, 변경을 모르면 처음만 읽는다', () => {
+    const listeners = new Set<() => void>();
+    const media = {
+      addEventListener: (_: 'change', f: () => void) => void listeners.add(f),
+      removeEventListener: (_: 'change', f: () => void) => void listeners.delete(f),
+    };
+    let reads = 0;
+    const read = () => ({ ...canvasColors(() => ''), paper: reads++ ? '#121626' : '#FFFFFF' });
+    const seen: string[] = [];
+    const stop = watchColors(media, read, (c) => seen.push(c.paper));
+    expect(seen).toEqual(['#FFFFFF']);
+    listeners.forEach((f) => f());
+    expect(seen).toEqual(['#FFFFFF', '#121626']);
+    stop();
+    expect(listeners.size).toBe(0);
+    expect(reads).toBe(2);
+
+    const once: string[] = [];
+    watchColors(undefined, () => canvasColors(() => ''), (c) => once.push(c.paper));
+    expect(once).toEqual(['#FFFFFF']);
   });
 });
