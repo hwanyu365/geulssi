@@ -46,4 +46,34 @@ describe('상단 바', () => {
     });
     expect(p.onTheme).toHaveBeenCalledWith('dark');
   });
+
+  it('TC#113 작은 화면 메뉴에도 같은 항목과 이유가 있고, 고르면 열린 메뉴가 닫힌다', () => {
+    const p = show({ canFont: false });
+    const narrow = host.querySelector('details.app-narrow') as HTMLDetailsElement;
+    const nav = narrow.querySelector('nav[aria-label="메뉴 (작은 화면)"]')!;
+    expect([...nav.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['작업', '폰트 받기']);
+    expect(narrow.textContent).toContain('한 회차를 먼저 써 주세요');
+    narrow.open = true;
+    act(() => (nav.querySelector('button') as HTMLButtonElement).click());
+    expect(p.onHome).toHaveBeenCalledTimes(1);
+    expect(narrow.open).toBe(false);
+
+    narrow.open = true;
+    const radio = narrow.querySelector('input[value="dark"]') as HTMLInputElement;
+    act(() => {
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(p.onTheme).toHaveBeenCalledWith('dark');
+    expect(narrow.open).toBe(false);
+
+    const wide = host.querySelector('details.app-wide') as HTMLDetailsElement;
+    wide.open = true;
+    const light = wide.querySelector('input[value="light"]') as HTMLInputElement;
+    act(() => {
+      light.checked = true;
+      light.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(wide.open).toBe(false);
+  });
 });

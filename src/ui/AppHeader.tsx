@@ -6,13 +6,16 @@ const NO_FONT = '한 회차를 먼저 써 주세요';
 
 export type HeaderPlace = 'home' | 'font' | null;
 
+// 상단 바는 화면이 바뀌어도 같은 자리에 다시 쓰이므로, 고른 뒤 메뉴를 직접 닫는다.
+const closeMenu = (e: Event) => (e.currentTarget as Element).closest('details')?.removeAttribute('open');
+
 function Nav(props: { label: string; current: HeaderPlace; canFont: boolean; onHome: () => void; onFont: () => void }) {
   return (
     <nav class="app-nav" aria-label={props.label}>
-      <button type="button" aria-current={props.current === 'home' ? 'page' : undefined} onClick={props.onHome}>
+      <button type="button" aria-current={props.current === 'home' ? 'page' : undefined} onClick={(e) => (closeMenu(e), props.onHome())}>
         작업
       </button>
-      <button type="button" aria-current={props.current === 'font' ? 'page' : undefined} disabled={!props.canFont} title={props.canFont ? undefined : NO_FONT} onClick={props.onFont}>
+      <button type="button" aria-current={props.current === 'font' ? 'page' : undefined} disabled={!props.canFont} title={props.canFont ? undefined : NO_FONT} onClick={(e) => (closeMenu(e), props.onFont())}>
         폰트 받기
       </button>
     </nav>
@@ -24,7 +27,7 @@ function ThemeList(props: { label: string; name: string; inMenu?: boolean; theme
     <fieldset class={props.inMenu ? 'menu-group' : 'menu-list'} aria-label={props.label}>
       {THEME_CHOICES.map((t) => (
         <label key={t} class="menu-item">
-          <input type="radio" name={props.name} value={t} checked={props.theme === t} onChange={() => props.onTheme(t)} />
+          <input type="radio" name={props.name} value={t} checked={props.theme === t} onChange={(e) => (closeMenu(e), props.onTheme(t))} />
           {THEME_NAME[t]}
         </label>
       ))}
