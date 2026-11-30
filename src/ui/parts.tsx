@@ -42,16 +42,6 @@ export function Steps(props: { now: number }) {
   );
 }
 
-export function Bar(props: { now: number; next?: number; goal?: number; label: string }) {
-  return (
-    <div class="bar" role="img" aria-label={props.label}>
-      {props.next !== undefined && <span class="bar-next" style={{ width: `${props.next}%` }} />}
-      <span style={{ width: `${props.now}%` }} />
-      {props.goal !== undefined && <i class="bar-goal" style={{ left: `${props.goal}%` }} />}
-    </div>
-  );
-}
-
 export function ClosedBanner(props: { onReload: () => void }) {
   return (
     <p class="banner" role="alert">

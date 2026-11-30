@@ -1,7 +1,7 @@
 import { useMemo } from 'preact/hooks';
 import { cellsFromRound } from '../draw/cells';
 import { ASCII_TOTAL, asciiCount } from '../latin/ascii';
-import { haveKeys, projectPieces, remainingRounds, type Project } from '../project/project';
+import { haveKeys, projectPieces, remainingRounds, TARGET_COVERAGE, type Project } from '../project/project';
 import { Steps } from './parts';
 import { Glyph } from './Specimen';
 import { leftText, savedPrimary, STEP } from './view';
@@ -49,12 +49,12 @@ export function SavedScreen(props: { project: Project; before: number; after: nu
             </span>
             <span class="saved-after">{after}%</span>
           </div>
-          <div class="goal-bar saved-bar" role="img" aria-label={`완성도 ${before}%에서 ${after}%, 목표 90%`}>
+          <div class="goal-bar saved-bar" role="img" aria-label={`완성도 ${before}%에서 ${after}%, 목표 ${TARGET_COVERAGE}%`}>
             <span class="goal-next" style={{ width: `${after}%` }} />
             <span style={{ width: `${before}%` }} />
             <i />
           </div>
-          <p class="lead">{left === 0 ? '90%를 넘었어요. 이제 폰트로 받아 보세요.' : `90%까지 ${leftText(left)}. 지금 받아도 빠진 글자는 비슷한 조각을 빌려 채워 11,172자가 모두 나와요.`}</p>
+          <p class="lead">{left === 0 ? `${TARGET_COVERAGE}%를 넘었어요. 이제 폰트로 받아 보세요.` : `${TARGET_COVERAGE}%까지 ${leftText(left)}.`}</p>
           {ascii > 0 && (
             <span class="caption num">
               영문·숫자 {ascii} / {ASCII_TOTAL}
