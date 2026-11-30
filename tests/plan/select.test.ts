@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_KEYS, COMMON_SYLLABLES, keysOf } from '../../src/hangul/jamo';
 import { coverage } from '../../src/hangul/coverage';
 import { DEFAULT_ROUND, planRound, scoreSentence } from '../../src/plan/select';
-import { SENTENCES } from '../../src/data/sentences';
+import { BANNED_SYLLABLES, SENTENCES } from '../../src/data/sentences';
 
 const syllables = (s: string) => [...s].filter((ch) => keysOf(ch).length > 0);
 
@@ -15,10 +15,20 @@ describe('쓸 내용 고르기', () => {
     expect(plan.coverageAfter).toBe(coverage(have));
   });
 
-  it('TC#2 첫 문장은 후보 중 점수가 최대다', () => {
+  it('TC#2 첫 문장은 금지 음절을 거른 후보 중 점수가 최대다', () => {
+    const score = (s: string) => scoreSentence(new Set(), s);
+    const allowed = (banned: ReadonlySet<string>) => SENTENCES.filter((s) => !syllables(s).some((ch) => banned.has(ch)));
+    const best = (banned: ReadonlySet<string>) => Math.max(...allowed(banned).map(score));
+
     const plan = planRound(new Set(), DEFAULT_ROUND);
-    const best = Math.max(...SENTENCES.map((s) => scoreSentence(new Set(), s)));
-    expect(scoreSentence(new Set(), plan.sentences[0])).toBe(best);
+    expect(score(plan.sentences[0])).toBe(best(BANNED_SYLLABLES));
+
+    const top = SENTENCES.reduce((a, b) => (score(b) > score(a) ? b : a));
+    const banned = new Set([syllables(top)[0]]);
+    const avoided = planRound(new Set(), { ...DEFAULT_ROUND, banned });
+    expect(avoided.sentences).not.toContain(top);
+    expect(score(avoided.sentences[0])).toBe(best(banned));
+    expect(best(banned)).toBeLessThanOrEqual(score(top));
   });
 
   it('TC#3 흔한 글자로 채울 키가 남아 있으면 드문 글자를 고르지 않는다', () => {
