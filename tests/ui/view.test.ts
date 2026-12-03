@@ -41,11 +41,11 @@ describe('화면 값', () => {
     expect(STEP).toEqual({ plan: 1, write: 2, paper: 2, review: 3, saved: 4 });
   });
 
-  it('TC#73 소개 펼침과 주 행동', () => {
-    expect(homeView([])).toEqual({ intro: 'open', primary: { kind: 'create' } });
+  it('TC#73 주 행동', () => {
+    expect(homeView([])).toEqual({ primary: { kind: 'create' } });
     const older = make({ id: 'a', updatedAt: '2026-11-21T00:00:00.000Z' });
     const newer = make({ id: 'b', updatedAt: '2026-11-28T00:00:00.000Z' });
-    expect(homeView([older, newer])).toEqual({ intro: 'collapsed', primary: { kind: 'continue', project: newer } });
+    expect(homeView([older, newer])).toEqual({ primary: { kind: 'continue', project: newer } });
   });
 });
 

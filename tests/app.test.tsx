@@ -62,3 +62,32 @@ describe('연결이 닫힌 탭의 화면', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('메인과 작업 쪽 주소', () => {
+  it('TC#131 처음 열 때는 기록을 더하지 않고, 시작하기는 기록을 하나 더하며, 뒤로·앞으로 가기는 그 주소의 화면이 된다', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory());
+    history.replaceState(null, '', location.pathname);
+    const pushes = vi.spyOn(history, 'pushState');
+    act(() => render(<App />, host));
+    await settle(() => !!host.querySelector('.intro-start'));
+    expect(pushes).not.toHaveBeenCalled();
+    expect(location.hash).toBe('');
+
+    act(() => (host.querySelector('.intro-start') as HTMLButtonElement).click());
+    await settle(() => !!host.querySelector('#new-name'));
+    expect(pushes).toHaveBeenCalledTimes(1);
+    expect(location.hash).toBe('#work');
+
+    act(() => {
+      history.replaceState(null, '', location.pathname);
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await settle(() => !!host.querySelector('.intro-start'));
+    act(() => {
+      history.replaceState(null, '', '#work');
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await settle(() => !!host.querySelector('#new-name'));
+    expect(pushes).toHaveBeenCalledTimes(1);
+  });
+});

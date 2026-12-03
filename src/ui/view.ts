@@ -52,10 +52,10 @@ export function projectCard(p: Project, today: Date) {
 
 export type HomePrimary = { kind: 'create' } | { kind: 'continue'; project: Project };
 
-export function homeView(projects: readonly Project[]): { intro: 'open' | 'collapsed'; primary: HomePrimary } {
-  if (!projects.length) return { intro: 'open', primary: { kind: 'create' } };
+export function homeView(projects: readonly Project[]): { primary: HomePrimary } {
+  if (!projects.length) return { primary: { kind: 'create' } };
   const latest = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  return { intro: 'collapsed', primary: { kind: 'continue', project: latest } };
+  return { primary: { kind: 'continue', project: latest } };
 }
 
 export const savedPrimary = (after: number): 'font' | 'next' => (after >= TARGET_COVERAGE ? 'font' : 'next');
