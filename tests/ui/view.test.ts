@@ -4,7 +4,7 @@ import { ASCII_CHARS, asciiKey } from '../../src/latin/ascii';
 import { planAscii } from '../../src/latin/ascii';
 import { planRound } from '../../src/plan/select';
 import { newProject, poolFor, type Project } from '../../src/project/project';
-import { STEP, fontTarget, homeView, leftText, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, } from '../../src/ui/view';
+import { STEP, firstScreen, fontTarget, historyStep, homeView, screenForHash, leftText, nextButton, projectCard, savedPrimary, sizeOptions, storeNotice, } from '../../src/ui/view';
 
 const TODAY = new Date('2026-11-29T12:00:00Z');
 const make = (over: Partial<Project> = {}): Project => ({ ...newProject({ id: 'p', name: '지우 글씨', mode: 'kid', now: '2026-11-20T09:00:00.000Z' }), ...over });
@@ -83,5 +83,35 @@ describe('남은 회차 문구', () => {
   it('TC#118 0 이면 90%를 넘었어요, 아니면 약 n회 남음', () => {
     expect(leftText(0)).toBe('90%를 넘었어요');
     expect(leftText(2)).toBe('약 2회 남음');
+  });
+});
+
+describe('메인과 작업 쪽 주소', () => {
+  it('TC#131 첫 화면은 작업이 없고 주소 끝이 #work 가 아닐 때만 메인이다', () => {
+    expect(firstScreen(false, '')).toBe('intro');
+    expect(firstScreen(false, '#other')).toBe('intro');
+    expect(firstScreen(false, '#work')).toBe('home');
+    expect(firstScreen(true, '')).toBe('home');
+    expect(firstScreen(true, '#work')).toBe('home');
+  });
+
+  it('TC#131 처음에는 주소만 맞추고, 메인과 작업 쪽 사이에서만 기록을 더하며, 이미 맞으면 그대로다', () => {
+    expect(historyStep(null, 'home', '')).toEqual({ mode: 'replace', hash: '#work' });
+    expect(historyStep(null, 'intro', '')).toBeNull();
+    expect(historyStep(null, 'home', '#work')).toBeNull();
+    expect(historyStep('intro', 'home', '')).toEqual({ mode: 'push', hash: '#work' });
+    expect(historyStep('home', 'intro', '#work')).toEqual({ mode: 'push', hash: '' });
+    expect(historyStep('font', 'intro', '#work')).toEqual({ mode: 'push', hash: '' });
+    expect(historyStep('home', 'plan', '#work')).toBeNull();
+    expect(historyStep('write', 'review', '#work')).toBeNull();
+    expect(historyStep('home', 'intro', '')).toBeNull();
+    expect(historyStep('home', 'plan', '#x')).toEqual({ mode: 'replace', hash: '#work' });
+  });
+
+  it('TC#131 뒤로·앞으로 가기로 바뀐 주소는 그 화면이 되고, 작업 쪽 안에서는 화면을 바꾸지 않는다', () => {
+    expect(screenForHash('', 'write')).toBe('intro');
+    expect(screenForHash('', 'intro')).toBe('intro');
+    expect(screenForHash('#work', 'intro')).toBe('home');
+    expect(screenForHash('#work', 'review')).toBe('review');
   });
 });

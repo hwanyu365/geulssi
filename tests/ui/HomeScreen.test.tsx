@@ -50,10 +50,11 @@ describe('작업 화면', () => {
 });
 
 describe('첫 방문 화면', () => {
-  it('TC#119 제목·숫자 셋·새 폰트 만들기 상자가 보인다', () => {
+  it('TC#119 제목·새 폰트 만들기 상자가 보이고 설명 숫자·순서는 없다', () => {
     show([]);
-    expect(host.querySelector('h1')?.textContent).toBe('내 손글씨가진짜 폰트가 돼요');
-    expect(host.querySelectorAll('.stat-num').length).toBe(3);
+    expect(host.querySelector('h1')?.textContent).toBe('어떤 글씨로 만들까요?');
+    expect(host.querySelectorAll('.stat-num').length).toBe(0);
+    expect(host.querySelector('.how')).toBeNull();
     expect(host.querySelector('form h2')?.textContent).toBe('새 폰트 만들기');
     expect(buttons().some((b) => b.startsWith('첫 회 쓰러 가기'))).toBe(true);
     const input = host.querySelector('input[type="file"]') as HTMLInputElement;

@@ -26,7 +26,10 @@ describe('연결이 닫힌 탭의 화면', () => {
     vi.stubGlobal('indexedDB', factory);
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     act(() => render(<App />, host));
+    await settle(() => !!host.querySelector('.intro-start'));
+    act(() => (host.querySelector('.intro-start') as HTMLButtonElement).click());
     await settle(() => !!host.querySelector('#new-name'));
+    expect(location.hash).toBe('#work');
     expect(closedBanner()).toBeUndefined();
 
     await act(

@@ -74,6 +74,26 @@ export function downloadButtons(s: { busy: boolean; otfUrl?: string; woff2Url?: 
   };
 }
 
+export const WORK_HASH = '#work';
+
+export function firstScreen(hasProjects: boolean, hash: string): 'intro' | 'home' {
+  return hasProjects || hash === WORK_HASH ? 'home' : 'intro';
+}
+
+const hashOf = (screen: string) => (screen === 'intro' ? '' : WORK_HASH);
+
+export function historyStep(prev: string | null, next: string, hash: string): { mode: 'push' | 'replace'; hash: string } | null {
+  const want = hashOf(next);
+  if (hash === want) return null;
+  if (prev !== null && (prev === 'intro') !== (next === 'intro')) return { mode: 'push', hash: want };
+  return { mode: 'replace', hash: want };
+}
+
+export function screenForHash<S extends string>(hash: string, current: S): S | 'intro' | 'home' {
+  if (hash !== WORK_HASH) return 'intro';
+  return current === 'intro' ? 'home' : current;
+}
+
 export const isWide = () => globalThis.matchMedia?.('(min-width: 1024px)').matches ?? false;
 
 export const LOW_COVERAGE = 50;
