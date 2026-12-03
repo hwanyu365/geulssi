@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { cellsFromRound, type Cell } from './draw/cells';
 import { reviewCell, type Review } from './jamo/split';
 import { cellsFromReviews, makeDraft, parseDraft, resumable, resumeState, type Draft } from './project/draft';
@@ -7,6 +7,7 @@ import { openStore, persist, removeFrom, type ProjectStore } from './project/sto
 import { browserStorage, chooseTheme, readTheme, skinFor, type ThemeChoice } from './ui/skin';
 import { FontScreen } from './ui/FontScreen';
 import { InstallScreen } from './ui/InstallScreen';
+import { IntroScreen } from './ui/IntroScreen';
 import { HomeScreen } from './ui/HomeScreen';
 import { PaperScreen } from './ui/PaperScreen';
 import { AppHeader, type HeaderPlace } from './ui/AppHeader';
@@ -15,9 +16,9 @@ import { PlanScreen, type WriteWay } from './ui/PlanScreen';
 import { ReviewScreen } from './ui/ReviewScreen';
 import { SavedScreen } from './ui/SavedScreen';
 import { WriteScreen } from './ui/WriteScreen';
-import { fontTarget, planFor, sizesFor, STEP, storeNotice } from './ui/view';
+import { firstScreen, fontTarget, historyStep, planFor, screenForHash, sizesFor, STEP, storeNotice } from './ui/view';
 
-type Screen = 'loading' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font' | 'install';
+type Screen = 'loading' | 'intro' | 'home' | 'plan' | 'write' | 'paper' | 'review' | 'saved' | 'font' | 'install';
 type RoundText = { sentences: string[]; chars: string[] };
 
 const byUpdated = (a: Project, b: Project) => b.updatedAt.localeCompare(a.updatedAt);
@@ -53,10 +54,32 @@ export function App() {
     })
       .then(async (s) => {
         setStore(s);
-        if (s) setProjects((await s.list()).sort(byUpdated));
+        const list = s ? (await s.list()).sort(byUpdated) : [];
+        setProjects(list);
+        return list.length > 0;
       })
-      .catch(() => setStoreError('저장된 작업을 불러오지 못했어요.'))
-      .finally(() => setScreen('home'));
+      .catch(() => {
+        setStoreError('저장된 작업을 불러오지 못했어요.');
+        return false;
+      })
+      .then((has) => setScreen(firstScreen(has, location.hash)));
+  }, []);
+
+  const shown = useRef<Screen | null>(null);
+  useEffect(() => {
+    if (screen === 'loading') return;
+    const step = historyStep(shown.current, screen, location.hash);
+    shown.current = screen;
+    if (!step) return;
+    const url = step.hash || location.pathname + location.search;
+    if (step.mode === 'push') history.pushState(null, '', url);
+    else history.replaceState(null, '', url);
+  }, [screen]);
+
+  useEffect(() => {
+    const onPop = () => setScreen((s) => (s === 'loading' ? s : screenForHash(location.hash, s)));
+    addEventListener('popstate', onPop);
+    return () => removeEventListener('popstate', onPop);
   }, []);
 
   const keep = async (p: Project) => {
@@ -129,6 +152,7 @@ export function App() {
         setScreen('font');
       }}
       onInstall={() => setScreen('install')}
+      onIntro={() => setScreen('intro')}
       onTheme={(t) => {
         chooseTheme(document.documentElement, browserStorage(), t);
         setTheme(t);
@@ -146,6 +170,18 @@ export function App() {
         )}
       </main>
     );
+
+  if (screen === 'intro') {
+    return (
+      <>
+        {header('intro')}
+        <main class="wide">
+          {banner}
+          <IntroScreen onStart={() => setScreen('home')} />
+        </main>
+      </>
+    );
+  }
 
   if (screen === 'install') {
     return (

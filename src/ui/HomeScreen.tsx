@@ -104,54 +104,17 @@ function ImportButton(props: { onImport: (p: Project) => void; label: string }) 
 
 function FirstVisit(props: { onCreate: (name: string, mode: Mode) => void; onImport: (p: Project) => void }) {
   return (
-    <>
-      <div class="first">
-        <section class="first-intro">
-          <span class="eyebrow">무료 · 설치 없음 · 가입 없음</span>
-          <h1 class="display">
-            내 손글씨가
-            <br />
-            진짜 폰트가 돼요
-          </h1>
-          <p class="lead">브라우저에 30~40글자씩 몇 번 쓰면, 그 획을 조합해 한글 11,172자와 영문·숫자를 모두 채운 폰트를 만들어요. 받은 파일은 컴퓨터에 설치해 워드·한글·포토샵에서 바로 써요.</p>
-          <dl class="stats">
-            <div>
-              <dt class="stat-num">
-                30~40<small> 글자</small>
-              </dt>
-              <dd>한 번에 쓰는 양</dd>
-            </div>
-            <div>
-              <dt class="stat-num">
-                5<small> 번쯤</small>
-              </dt>
-              <dd>완성도 90%까지</dd>
-            </div>
-            <div>
-              <dt class="stat-num">
-                0<small> 바이트</small>
-              </dt>
-              <dd>기기 밖으로 보내는 글씨</dd>
-            </div>
-          </dl>
-        </section>
-        <div class="first-create">
-          <CreateCard onCreate={props.onCreate} />
-          <ImportButton onImport={props.onImport} label="쓰던 작업 가져오기" />
-        </div>
+    <div class="first">
+      <section class="first-intro">
+        <span class="eyebrow">첫 폰트</span>
+        <h1 class="display">어떤 글씨로 만들까요?</h1>
+        <p class="lead">이름과 누가 쓰는지 고르면 첫 회차를 바로 써요.</p>
+      </section>
+      <div class="first-create">
+        <CreateCard onCreate={props.onCreate} />
+        <ImportButton onImport={props.onImport} label="쓰던 작업 가져오기" />
       </div>
-      <ol class="how">
-        <li>
-          <span class="mono">01</span>화면이나 종이에 30~40글자를 써요
-        </li>
-        <li>
-          <span class="mono">02</span>안 쓴 글자는 비슷한 조각을 빌려 채워요
-        </li>
-        <li>
-          <span class="mono">03</span>받은 .otf 를 컴퓨터에 설치해요
-        </li>
-      </ol>
-    </>
+    </div>
   );
 }
 

@@ -52,10 +52,10 @@ export function projectCard(p: Project, today: Date) {
 
 export type HomePrimary = { kind: 'create' } | { kind: 'continue'; project: Project };
 
-export function homeView(projects: readonly Project[]): { intro: 'open' | 'collapsed'; primary: HomePrimary } {
-  if (!projects.length) return { intro: 'open', primary: { kind: 'create' } };
+export function homeView(projects: readonly Project[]): { primary: HomePrimary } {
+  if (!projects.length) return { primary: { kind: 'create' } };
   const latest = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  return { intro: 'collapsed', primary: { kind: 'continue', project: latest } };
+  return { primary: { kind: 'continue', project: latest } };
 }
 
 export const savedPrimary = (after: number): 'font' | 'next' => (after >= TARGET_COVERAGE ? 'font' : 'next');
@@ -72,6 +72,26 @@ export function downloadButtons(s: { busy: boolean; otfUrl?: string; woff2Url?: 
     otf: { label: s.busy && !s.otfUrl ? '만드는 중…' : '내 폰트 받기', href: s.otfUrl ?? null },
     web: { label: s.woff2Url ? '웹용 받기' : '웹용 파일 준비 중', href: s.woff2Url ?? null },
   };
+}
+
+export const WORK_HASH = '#work';
+
+export function firstScreen(hasProjects: boolean, hash: string): 'intro' | 'home' {
+  return hasProjects || hash === WORK_HASH ? 'home' : 'intro';
+}
+
+const hashOf = (screen: string) => (screen === 'intro' ? '' : WORK_HASH);
+
+export function historyStep(prev: string | null, next: string, hash: string): { mode: 'push' | 'replace'; hash: string } | null {
+  const want = hashOf(next);
+  if (hash === want) return null;
+  if (prev !== null && (prev === 'intro') !== (next === 'intro')) return { mode: 'push', hash: want };
+  return { mode: 'replace', hash: want };
+}
+
+export function screenForHash<S extends string>(hash: string, current: S): S | 'intro' | 'home' {
+  if (hash !== WORK_HASH) return 'intro';
+  return current === 'intro' ? 'home' : current;
 }
 
 export const isWide = () => globalThis.matchMedia?.('(min-width: 1024px)').matches ?? false;
