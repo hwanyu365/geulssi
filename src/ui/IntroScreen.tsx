@@ -1,7 +1,10 @@
+import { ROUND_SIZE } from '../project/project';
 import { STEP_NAMES } from './view';
 
+const SIZE = ROUND_SIZE.normal;
+
 const STEP_TEXT = [
-  '오늘 쓸 문장 2개와 글자 15자를 받아요. 양은 고를 수 있어요.',
+  `오늘 쓸 문장 ${SIZE.sentences}개와 글자 ${SIZE.chars}자를 받아요. 양은 고를 수 있어요.`,
   '화면에 펜·손가락으로 쓰거나, 종이에 써서 사진을 올려요.',
   '앱이 나누다 헷갈린 칸만 골라 초성·중성·종성을 고쳐요.',
   '모은 글씨 조각이 쌓여 완성도가 올라요. 90%까지 다섯 번쯤 반복해요.',

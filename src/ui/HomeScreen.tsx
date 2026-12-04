@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { Piece } from '../jamo/split';
-import { fileName, parseProject, projectPieces, remainingRounds, serialize, type Mode, type Project } from '../project/project';
+import { fileName, parseProject, projectPieces, remainingRounds, ROUND_SIZE, serialize, type Mode, type Project } from '../project/project';
 import { Glyph, Specimen } from './Specimen';
 import { IconLock, IconMore, IconUpload } from './parts';
 import { skinFor } from './skin';
@@ -48,7 +48,9 @@ function CreateCard(props: { onCreate: (name: string, mode: Mode) => void; onCan
           <input type="radio" name="who" checked={mode === 'normal'} onChange={() => setMode('normal')} />
           <span class="choice-text">
             <span class="choice-title">제가 써요</span>
-            <span class="choice-desc">문장 2개 + 글자 15자씩 · 다섯 번쯤</span>
+            <span class="choice-desc">
+              문장 {ROUND_SIZE.normal.sentences}개 + 글자 {ROUND_SIZE.normal.chars}자씩 · 다섯 번쯤
+            </span>
           </span>
         </label>
         <label class="choice">
