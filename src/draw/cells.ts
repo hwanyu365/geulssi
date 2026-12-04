@@ -11,9 +11,13 @@ export interface Cell {
   bitmap?: Uint8Array;
 }
 
+const isSyllable = (ch: string) => keysOf(ch).length > 0;
+const sentenceSyllables = (round: { sentences: readonly string[] }) => [...round.sentences.join('')].filter(isSyllable);
+
+export const sentenceCellCount = (round: { sentences: readonly string[] }) => sentenceSyllables(round).length;
+
 export function cellsFromRound(round: { sentences: readonly string[]; chars: readonly string[] }): Cell[] {
-  const isSyllable = (ch: string) => keysOf(ch).length > 0;
-  const syllables = [...[...round.sentences.join('')].filter(isSyllable), ...round.chars.filter((ch) => isSyllable(ch) || isAscii(ch))];
+  const syllables = [...sentenceSyllables(round), ...round.chars.filter((ch) => isSyllable(ch) || isAscii(ch))];
   return syllables.map((syllable) => ({ syllable, strokes: [] }));
 }
 

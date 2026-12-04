@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { addStroke, clearCell, undoStroke, type Cell, type Point, type Stroke } from '../draw/cells';
+import { addStroke, clearCell, sentenceCellCount, undoStroke, type Cell, type Point, type Stroke } from '../draw/cells';
 import { CELL_SIZE, rasterize, STROKE_WIDTH } from '../draw/raster';
 import { StrokeTracker } from '../draw/tracker';
 import { BASELINE, X_HEIGHT, isAscii } from '../latin/ascii';
@@ -92,7 +92,6 @@ function Sheet(props: { title: string; cells: readonly Cell[]; from: number; ind
   );
 }
 
-const sentenceCells = (round: { sentences: readonly string[] }) => [...round.sentences.join('')].filter((ch) => ch >= '가' && ch <= '힣').length;
 
 export function WriteScreen(props: {
   cells: Cell[];
@@ -152,7 +151,7 @@ export function WriteScreen(props: {
     else props.onIndex(index + 1);
   };
 
-  const split = sentenceCells(props.round);
+  const split = sentenceCellCount(props.round);
   const label = next.label === '다음 글자' ? `다음 글자 · ${cells[index + 1].syllable}` : next.label;
 
   return (

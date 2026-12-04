@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { addStroke, cellsFromRound, clearCell, undoStroke } from '../../src/draw/cells';
+import { addStroke, cellsFromRound, clearCell, sentenceCellCount, undoStroke } from '../../src/draw/cells';
 import { CELL_SIZE } from '../../src/draw/raster';
 import { piecesOf, reviewCell } from '../../src/jamo/split';
 
 describe('화면에 쓰기', () => {
+  it('TC#134 문장 칸 수는 칸 만들기와 같은 판정이고, 칸 목록 앞쪽 그만큼이 문장 글자다', () => {
+    const round = { sentences: ['가 ㄱ나, AB다!', '라마'], chars: ['바', 'C', '사'] };
+    const cells = cellsFromRound(round);
+    const n = sentenceCellCount(round);
+    expect(n).toBe(5);
+    expect(cells.slice(0, n).map((c) => c.syllable)).toEqual(['가', '나', '다', '라', '마']);
+    expect(cells.slice(n).map((c) => c.syllable)).toEqual(['바', 'C', '사']);
+  });
+
   it('TC#42 한글 음절마다 칸이 생기고 획 기록·지우기·비우기가 동작한다', () => {
     const cells = cellsFromRound({ sentences: ['가 나!'], chars: ['다'] });
     expect(cells.map((c) => c.syllable)).toEqual(['가', '나', '다']);
